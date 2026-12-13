@@ -56,19 +56,43 @@ struct ScrollPan {
   func fullscreenReleaseStep(travel: Double, velocity: Double) -> Int {
     let settled = step(travel: travel)
     if settled != 0 { return settled }
-    let scaledTravel = travel * scale
-    let scaledVelocity = velocity * scale
-    guard scaledTravel * scaledVelocity > 0,
-      abs(scaledTravel) >= stepSize * 0.15,
-      abs(scaledVelocity) >= 450
-    else { return 0 }
-    let direction = scaledTravel < 0 ? 1 : -1
-    return min(max(direction, steps.lowerBound), steps.upperBound)
+    if case .step(let step) = directionFirstSwipeRelease(
+      progress: -travel * scale, speed: -velocity * scale, stepSize: stepSize, reach: steps,
+      thresholds: .fullscreen)
+    {
+      return step
+    }
+    return 0
+  }
+
+  /// Vertical, `swipe_release = "direction"`: the step the fingers' direction commits to, or
+  /// nil when they were nearly still and the nearest step decides.
+  func directionReleaseStep(travel: Double, velocity: Double) -> Int? {
+    switch directionFirstSwipeRelease(
+      progress: -travel * scale, speed: -velocity * scale, stepSize: stepSize, reach: steps)
+    {
+    case .step(let step): step
+    case .nearest: nil
+    }
+  }
+
+  /// Vertical, `swipe_release = "direction"`: the step a moving release would commit to now.
+  func directionDetentStep(travel: Double) -> Int {
+    directionFirstSwipeDetent(progress: -travel * scale, stepSize: stepSize, reach: steps)
   }
 
   /// Sideways: where a release at `travel` settles, carrying on by `momentum` travel.
-  func landing(travel: Double, momentum: Double = 0, workspace: Workspace, windows: [Window],
-    settings: LayoutSettings, snaps: Bool) -> (column: Int, offset: Double, focus: ScrollFocus?)? {
+  /// `directionFirst` lands by the way the fingers were moving at `velocity`, when they moved.
+  func landing(travel: Double, momentum: Double = 0, velocity: Double = 0, workspace: Workspace,
+    windows: [Window], settings: LayoutSettings, snaps: Bool, directionFirst: Bool = false
+  ) -> (column: Int, offset: Double, focus: ScrollFocus?)? {
+    if snaps, directionFirst,
+      let landing = ScrollGestureSnapRests(
+        workspace: workspace, viewport: viewport, windows: windows, settings: settings, rest: rest)?
+        .directionFirstRelease(progress: -travel * scale, speed: -velocity * scale, stripWidth: stripWidth)
+    {
+      return landing
+    }
     let current = rest - shift(travel: travel) / stripWidth
     let projected = rest - (start + (travel + momentum) * scale) / stripWidth
     return snaps
@@ -290,6 +314,7 @@ extension Daemon {
     if let pan = scrollPan, config.input.haptics || fullscreenStep {
       // The resting places, read once here: each frame of the gesture then only looks its landing up.
       let windows = tiled.compactMap { state.windows[$0] }, settings = state.layout
+      let directionFirst = config.input.swipeRelease == .direction
       let snapped = vertical || fullscreenStep || !config.input.scrollGestureSnap ? nil
         : ScrollGestureSnapRests(workspace: workspace, viewport: viewport, windows: windows, settings: settings,
           rest: pan.rest)
@@ -313,7 +338,11 @@ extension Daemon {
         haptics: config.input.haptics,
         strongHaptics: fullscreenStep,
         landing: { travel in
-          if vertical || pan.fullscreenStep { return pan.step(travel: travel) }
+          if pan.fullscreenStep { return pan.step(travel: travel) }
+          if vertical { return directionFirst ? pan.directionDetentStep(travel: travel) : pan.step(travel: travel) }
+          if directionFirst, let snapped {
+            return snapped.directionFirstDetent(progress: -travel * pan.scale, stripWidth: pan.stripWidth)
+          }
           let current = pan.rest - pan.shift(travel: travel) / pan.stripWidth
           let projected = pan.rest - (pan.start + travel * pan.scale) / pan.stripWidth
           return snapped?.landing(current: current) ?? free?.column(current: current, projected: projected)
@@ -362,8 +391,10 @@ extension Daemon {
     let shift = pan.shift(travel: travel)
     let speed = pan.releaseSpeed(travel: travel, velocity: velocity)
     let momentum = velocity * scrollPanProjection
+    let directionFirst = config.input.swipeRelease == .direction
     if pan.vertical {
-      let target = pan.step(travel: travel, momentum: momentum)
+      let target = (directionFirst ? pan.directionReleaseStep(travel: travel, velocity: velocity) : nil)
+        ?? pan.step(travel: travel, momentum: momentum)
       platform.recordPerformanceTrace("scroll-pan-end id=\(id) vertical=true shift=\(Int(shift)) speed=\(Int(speed)) step=\(target)")
       platform.endScrollPan(velocity: speed, vertical: true)
       if target != 0 {
@@ -378,8 +409,9 @@ extension Daemon {
     let previouslySelectedWindowID = state.selectedWindowID(on: pan.monitorID)
     let offset = pan.rest - shift / pan.stripWidth
     let windows = workspace.columns.flatMap(\.windows).compactMap { state.windows[$0] }
-    guard let snap = pan.landing(travel: travel, momentum: momentum, workspace: workspace, windows: windows,
-        settings: state.layout, snaps: config.input.scrollGestureSnap),
+    guard let snap = pan.landing(travel: travel, momentum: momentum, velocity: velocity, workspace: workspace,
+        windows: windows, settings: state.layout, snaps: config.input.scrollGestureSnap,
+        directionFirst: directionFirst),
       settleScrollGesture(monitorID: pan.monitorID, workspaceID: pan.workspaceID,
         column: snap.column, offset: snap.offset, focus: snap.focus, state: &state)
     else {
