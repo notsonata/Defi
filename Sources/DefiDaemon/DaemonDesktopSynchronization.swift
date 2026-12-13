@@ -303,6 +303,7 @@ extension Daemon {
       snapshot.nativeFullscreenWindowIDs,
       activeWindowIDs: snapshot.activeNativeFullscreenWindowIDs
     )
+    publishNativeFullscreenToInput()
     rebindFocusRequests(using: snapshot.windowIDReplacements)
     if focus.pendingAnimatedFocus.map({ enteringNativeFullscreenWindowIDs.contains($0.windowID) }) == true {
       focus.queueCommand(nil)

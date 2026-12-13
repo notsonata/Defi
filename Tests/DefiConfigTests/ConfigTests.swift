@@ -282,6 +282,12 @@ struct ConfigTests {
       overviewGestureFingers: 3).overviewGestureActive)
     #expect(InputConfig(scrollGestures: false, scrollGestureFingers: 3, overviewGesture: true,
       overviewGestureFingers: 3).overviewGestureActive)
+    #expect(Config().input.gestureLayout == .classic)
+    // The desk layout shares four fingers between the strip and the Overview, whatever the rest says.
+    let desk = try Config.decode(Data("[input]\ngesture_layout = \"desk\"\nscroll_gesture_fingers = 2".utf8)).input
+    #expect(desk.gestureLayout == .desk && desk.stripSwipesActive && desk.overviewGestureActive)
+    #expect(desk.stripSwipeFingers == 4 && desk.overviewSwipeFingers == 4 && !desk.overviewSwipesMoveStrip)
+    #expect(!InputConfig().stripSwipesActive && InputConfig(scrollGestureFingers: 3).stripSwipeFingers == 3)
     #expect(!config.overview.windowPreviews)
     #expect(config.workspaces.showNameOnSwitch && !Config().workspaces.showNameOnSwitch)
     #expect(config.overview.windowCornerRadius == 18)

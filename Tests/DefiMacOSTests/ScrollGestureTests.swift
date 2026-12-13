@@ -93,6 +93,56 @@ struct ScrollGestureTests {
   }
 
   @Test
+  func `A desk swipe down cycles the column once, on a release past the threshold`() {
+    let at = { (y: Double, x: Double) in (1...4).map { (id: $0, position: CGPoint(x: x, y: y)) } }
+    var swipe = DeskCycleSwipe(fingers: 4)
+    var time = 0.0
+    func move(_ y: Double, _ x: Double = 0.5, open: Bool = false, available: Bool = true) -> DeskCycleSwipe.Step? {
+      time += 0.01
+      return swipe.update(at(y, x), time: time, overviewOpen: open, verticalAvailable: available)
+    }
+    func lift() -> DeskCycleSwipe.Step? {
+      time += 0.01
+      return swipe.update([], time: time, overviewOpen: false)
+    }
+    let travel = FingerSwipe.travelPerWidth
+    // Down past the threshold taps once, and the lift cycles.
+    #expect(move(0.5) == nil)
+    #expect(move(0.49) == nil)
+    #expect(move(0.5 - (DeskCycleSwipe.threshold - 10) / travel) == nil)
+    #expect(move(0.5 - (DeskCycleSwipe.threshold + 10) / travel) == .armed)
+    #expect(move(0.5 - (DeskCycleSwipe.threshold + 60) / travel) == nil)
+    #expect(lift() == .cycled)
+    // Short of the threshold, or back above it before the lift: nothing.
+    #expect(move(0.5) == nil)
+    #expect(move(0.45) == nil)
+    #expect(lift() == nil)
+    _ = move(0.5)
+    _ = move(0.49)
+    #expect(move(0.5 - (DeskCycleSwipe.threshold + 10) / travel) == .armed)
+    #expect(move(0.48) == nil)
+    #expect(lift() == nil)
+    // Up and sideways belong to the Overview and the strip.
+    _ = move(0.5)
+    #expect(move(0.6) == nil)
+    #expect(move(0.3) == nil)
+    #expect(lift() == nil)
+    _ = move(0.5)
+    #expect(move(0.5, 0.6) == nil)
+    #expect(move(0.3, 0.6) == nil)
+    #expect(lift() == nil)
+    // An open Overview, or macOS's own vertical swipe, leaves it alone.
+    _ = move(0.5, open: true)
+    _ = move(0.49, open: true)
+    #expect(move(0.3, open: true) == nil)
+    #expect(lift() == nil)
+    _ = move(0.5, available: false)
+    _ = move(0.49, available: false)
+    #expect(move(0.3, available: false) == nil)
+    #expect(lift() == nil)
+  }
+
+  @Test
   func `The Overview follows fingers up and down, and the release finishes their way`() {
     let at = { (y: Double, x: Double, count: Int) in
       (1...count).map { (id: $0, position: CGPoint(x: x, y: y)) } }

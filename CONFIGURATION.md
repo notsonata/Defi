@@ -858,6 +858,7 @@ swipe_release = "nearest"
 haptics = true
 overview_gesture = false
 overview_gesture_fingers = 4
+gesture_layout = "classic"
 ```
 
 | Setting | Default | Values | Description |
@@ -875,6 +876,7 @@ overview_gesture_fingers = 4
 | `haptics` | `true` | boolean | Taps a Force Touch trackpad as a swipe or a dragged window reaches another column or workspace, or a resized window its width limit. |
 | `overview_gesture` | `false` | boolean | Opens the Overview with a swipe up and closes it with one down. Needs Mission Control's swipe elsewhere; see [Overview gesture](#overview-gesture). |
 | `overview_gesture_fingers` | `4` | `3`, `4` | Fingers that swipe the Overview open and closed. |
+| `gesture_layout` | `"classic"` | `"classic"`, `"desk"` | `"desk"` puts every swipe on four fingers: sideways for the strip, up for the Overview, down for the column's next window. See [Desk gesture layout](#desk-gesture-layout). |
 
 Pointer-driven focus never moves the pointer, and CLI commands and native app
 focus changes never do either, so the two options can run together without
@@ -982,7 +984,33 @@ settings again for each swipe, so no restart is needed.
 When `scroll_gestures = true` and `scroll_gesture_fingers` equals
 `overview_gesture_fingers`, those swipes up and down switch workspaces, and the
 Overview swipe does nothing until one of them uses another number of fingers.
-Neither setting is rejected, so changing one never invalidates the other.
+Neither setting is rejected, so changing one never invalidates the other. The
+[desk gesture layout](#desk-gesture-layout) is the exception: it shares four
+fingers between both on purpose.
+
+### Desk gesture layout
+
+`gesture_layout = "desk"` sets up the four-finger swipes in one step, whatever
+`overview_gesture`, `overview_gesture_fingers` and `scroll_gestures` say. They
+need no modifier:
+
+- **Left or right** moves the strip, as [Scroll gestures](#scroll-gestures)
+  describes, with `scroll_gesture_speed`, `scroll_gesture_snap` and `haptics`.
+- **Up** opens the Overview, as the [Overview gesture](#overview-gesture) does.
+  In a native full screen Space, it goes back to the strip instead, at the
+  window's place in its column, as `activate-window` does there.
+- **Down** focuses the next window of the focused column, back to the first
+  after the last. It happens once, when you lift your fingers past about a
+  fifteenth of the trackpad's width; a tap marks that point. A column with one
+  window does nothing. While the Overview is open, down closes it instead.
+
+The first 16 points of a swipe pick its axis, and a vertical swipe then goes up
+or down by its direction. Workspaces have no four-finger swipe in this layout:
+the Overview and the workspace keys reach them. Two-finger scrolls and the
+mouse wheel keep what `scroll_gestures`, `scroll_gesture_fingers` and
+`scroll_gesture_modifier` give them in the classic layout. macOS's own
+four-finger swipes in System Settings › Trackpad › More Gestures still win:
+Settings shows a button to change them while they do.
 
 ## Mouse reordering
 
@@ -1487,6 +1515,7 @@ swipe_release = "nearest"
 haptics = true
 overview_gesture = false
 overview_gesture_fingers = 4
+gesture_layout = "classic"
 
 [menu_bar]
 enabled = true

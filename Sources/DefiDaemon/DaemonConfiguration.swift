@@ -178,6 +178,7 @@ extension Daemon {
       pendingHotKeyCommands.removeAll(keepingCapacity: true)
       installHotKeys()
       hotKeys?.overviewModeSetter(overviewState.isOpen)
+      publishNativeFullscreenToInput()
     }
     if previousConfig.menuBar != nextConfig.menuBar {
       updateMenuBarAvailability()
@@ -239,6 +240,8 @@ extension Daemon {
       || previous.input.scrollGestureFingers != next.input.scrollGestureFingers
       || previous.input.overviewGestureActive != next.input.overviewGestureActive
       || previous.input.overviewGestureFingers != next.input.overviewGestureFingers
+      || previous.input.gestureLayout != next.input.gestureLayout
+      || previous.input.deskGestures && previous.input.haptics != next.input.haptics
       || previous.overview.pinchZoom != next.overview.pinchZoom
   }
 

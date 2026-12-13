@@ -488,6 +488,7 @@ extension Daemon {
       {
         if state.selectedWindowID(on: commandMonitorID) != windowID { focusClickedWindow(windowID) }
         platform.returnToNativeFullscreenPlaceholder(windowID)
+        publishNativeFullscreenToInput()
         return .success()
       }
       platform.nativeFullscreenActivationWindowID = nativeFullscreenActivationTarget(
