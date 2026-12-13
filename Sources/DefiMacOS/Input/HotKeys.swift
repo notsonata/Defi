@@ -56,6 +56,8 @@ public final class HotKeyManager {
   private let overviewGestureFingers: Int?
   private let overviewPinch: Bool
   private let deskGestures: Bool
+  /// The desk layout leaves two-finger scrolls and the wheel as `[input]` sets them up.
+  private let classicScrollFingers: Int?
   private let haptics: Bool
   private let userInputTracker: UserInputTracker
   private let displayPointerRouter: DisplayPointerRouter?
@@ -125,13 +127,13 @@ public final class HotKeyManager {
       aliases: config.modifierAliases
     ).modifierBits
     deskGestures = config.input.deskGestures
+    classicScrollFingers = config.input.scrollGestures ? config.input.scrollGestureFingers : nil
     haptics = config.input.haptics
     scrollGestureFingers = config.input.stripSwipeFingers
     scrollGestureSpeed = config.input.scrollGestureSpeed
     overviewGestureFingers = config.input.overviewGestureActive ? config.input.overviewSwipeFingers : nil
     overviewPinch = config.overview.pinchZoom
-    // The desk layout's four-finger swipes need no modifier.
-    let gestureModifierBits = deskGestures || config.scrollGestureModifier == "none" ? 0 : try? Key(
+    let gestureModifierBits = config.scrollGestureModifier == "none" ? 0 : try? Key(
       accelerator: "\(config.scrollGestureModifier)-a",
       aliases: config.modifierAliases
     ).modifierBits
@@ -216,6 +218,7 @@ public final class HotKeyManager {
       overviewGestureFingers: overviewGestureFingers,
       overviewPinch: overviewPinch,
       deskGestures: deskGestures,
+      classicScrollFingers: classicScrollFingers,
       haptics: haptics,
       // Off the navigation queue: the Overview follows the fingers while layout work waits.
       deliverOverviewSwipe: overviewSwipeHandler,
@@ -405,6 +408,10 @@ final class InputMonitor: @unchecked Sendable {
   /// `gesture_layout = "desk"`: the vertical axis is the Overview's up and the column's down.
   private let deskGestures: Bool
   private var deskCycleSwipe: DeskCycleSwipe?
+  /// Swipes read from the touches: the desk layout's need no modifier.
+  private let swipeModifierBits: UInt64?
+  /// Scroll events: nil leaves them to the apps.
+  private let scrollEventFingers: Int?
   private let haptics: Bool
   private var stripSwipeHeld = false
   /// Main-thread state for filtering single- and two-finger touches before waking this thread.
@@ -431,6 +438,7 @@ final class InputMonitor: @unchecked Sendable {
     overviewGestureFingers: Int? = nil,
     overviewPinch: Bool = false,
     deskGestures: Bool = false,
+    classicScrollFingers: Int? = nil,
     haptics: Bool = true,
     deliverOverviewSwipe: @escaping @Sendable (OverviewSwipeEvent) -> Void = { _ in },
     deliverScrollGesture: @escaping @Sendable (ScrollGestureAction) -> Void = { _ in },
@@ -458,6 +466,8 @@ final class InputMonitor: @unchecked Sendable {
     self.overviewPinch = overviewPinch
     self.deliverOverviewSwipe = deliverOverviewSwipe
     self.deskGestures = deskGestures
+    swipeModifierBits = deskGestures ? scrollGestureModifierBits.map { _ in 0 } : scrollGestureModifierBits
+    scrollEventFingers = deskGestures ? classicScrollFingers : scrollGestureFingers
     self.haptics = haptics
     deskCycleSwipe = deskGestures && scrollGestureModifierBits != nil
       ? DeskCycleSwipe(fingers: scrollGestureFingers) : nil
@@ -571,7 +581,7 @@ final class InputMonitor: @unchecked Sendable {
     type: CGEventType,
     event: CGEvent
   ) -> Unmanaged<CGEvent>? {
-    let swipeBits = scrollGestureFingers >= 3 ? scrollGestureModifierBits : nil
+    let swipeBits = scrollGestureFingers >= 3 ? swipeModifierBits : nil
     let swipes = swipeBits != nil || overviewSwipe != nil
     // Only an open Overview takes a pinch: a closed one wakes the main thread for no touch.
     if type.rawValue == gestureEventType,
@@ -826,7 +836,7 @@ final class InputMonitor: @unchecked Sendable {
       return Unmanaged.passUnretained(event)
     }
     if type == .scrollWheel, swipeTakesScroll(event) { return nil }
-    if type == .scrollWheel, let bits = scrollGestureModifierBits, bits != 0 {
+    if type == .scrollWheel, let bits = scrollGestureModifierBits, bits != 0, scrollEventFingers != nil {
       return interceptScroll(event, modifierBits: bits)
     }
     guard type == .keyDown else { return Unmanaged.passUnretained(event) }
@@ -902,7 +912,7 @@ final class InputMonitor: @unchecked Sendable {
     let momentumPhase = event.getIntegerValueField(.scrollWheelEventMomentumPhase)
     let scrollPhase = event.getIntegerValueField(.scrollWheelEventScrollPhase)
     if overviewSwipe?.takesScroll(scrollPhase: scrollPhase, momentumPhase: momentumPhase) == true { return true }
-    guard scrollGestureFingers >= 3, let bits = scrollGestureModifierBits else { return false }
+    guard scrollGestureFingers >= 3, let bits = swipeModifierBits else { return false }
     // The modifier counts where the scroll begins, so its momentum stays with the swipe after a release.
     if bits != 0, [1, 128].contains(scrollPhase) {
       let announced = lock.withLock { announcedModifierBits }
@@ -917,7 +927,7 @@ final class InputMonitor: @unchecked Sendable {
     let announced = lock.withLock { announcedModifierBits }
     let input = ScrollGestureInput(event, modifierBits: modifierBits, announcedModifierBits: announced)
     // With more fingers, two-finger swipes stay the apps'; the wheel still steps.
-    if scrollGestureFingers >= 3, input.phase != 0 || input.momentumPhase != 0 {
+    if scrollEventFingers.map({ $0 >= 3 }) ?? true, input.phase != 0 || input.momentumPhase != 0 {
       return Unmanaged.passUnretained(event)
     }
     return route(input) ? nil : Unmanaged.passUnretained(event)

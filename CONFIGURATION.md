@@ -976,10 +976,9 @@ fingers between both on purpose.
 
 ### Desk gesture layout
 
-`gesture_layout = "desk"` sets up the trackpad in one step, whatever
-`scroll_gestures`, `scroll_gesture_fingers`, `scroll_gesture_modifier`,
-`overview_gesture` and `overview_gesture_fingers` say. Every swipe uses four
-fingers and no modifier:
+`gesture_layout = "desk"` sets up the four-finger swipes in one step, whatever
+`overview_gesture`, `overview_gesture_fingers` and `scroll_gestures` say. They
+need no modifier:
 
 - **Left or right** moves the strip, as [Scroll gestures](#scroll-gestures)
   describes, with `scroll_gesture_speed`, `scroll_gesture_snap` and `haptics`.
@@ -992,11 +991,12 @@ fingers and no modifier:
   window does nothing. While the Overview is open, down closes it instead.
 
 The first 16 points of a swipe pick its axis, and a vertical swipe then goes up
-or down by its direction. Workspaces have no swipe in this layout, and the
-mouse wheel stays with apps, as with `scroll_gesture_modifier = "none"`; the
-workspace keys still switch them. macOS's own four-finger swipes in System
-Settings › Trackpad › More Gestures still win: Settings shows a button to
-change them while they do.
+or down by its direction. Workspaces have no four-finger swipe in this layout:
+the Overview and the workspace keys reach them. Two-finger scrolls and the
+mouse wheel keep what `scroll_gestures`, `scroll_gesture_fingers` and
+`scroll_gesture_modifier` give them in the classic layout. macOS's own
+four-finger swipes in System Settings › Trackpad › More Gestures still win:
+Settings shows a button to change them while they do.
 
 ## Mouse reordering
 
