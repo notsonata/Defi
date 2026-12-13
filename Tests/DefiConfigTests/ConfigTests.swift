@@ -282,6 +282,12 @@ struct ConfigTests {
       overviewGestureFingers: 3).overviewGestureActive)
     #expect(InputConfig(scrollGestures: false, scrollGestureFingers: 3, overviewGesture: true,
       overviewGestureFingers: 3).overviewGestureActive)
+    #expect(Config().input.gestureLayout == .classic)
+    // The desk layout shares four fingers between the strip and the Overview, whatever the rest says.
+    let desk = try Config.decode(Data("[input]\ngesture_layout = \"desk\"\nscroll_gesture_fingers = 2".utf8)).input
+    #expect(desk.gestureLayout == .desk && desk.stripSwipesActive && desk.overviewGestureActive)
+    #expect(desk.stripSwipeFingers == 4 && desk.overviewSwipeFingers == 4 && !desk.overviewSwipesMoveStrip)
+    #expect(!InputConfig().stripSwipesActive && InputConfig(scrollGestureFingers: 3).stripSwipeFingers == 3)
     #expect(!config.overview.windowPreviews)
     #expect(config.workspaces.showNameOnSwitch && !Config().workspaces.showNameOnSwitch)
     #expect(config.overview.windowCornerRadius == 18)
@@ -327,6 +333,13 @@ struct ConfigTests {
   func decodesCenterFocusedColumn(value: String, expected: CenterFocusedColumn) throws {
     #expect(try Config.decode(Data("[layout]\ncenter_focused_column = \"\(value)\"".utf8)).layout
       .centerFocusedColumn == expected)
+  }
+
+  @Test(arguments: SwipeRelease.allCases)
+  func decodesSwipeRelease(release: SwipeRelease) throws {
+    #expect(Config().input.swipeRelease == .nearest)
+    #expect(try Config.decode(Data("[input]\nswipe_release = \"\(release.rawValue)\"".utf8)).input
+      .swipeRelease == release)
   }
 
   @Test(arguments: ColumnDisplay.allCases)
@@ -500,9 +513,25 @@ struct ConfigTests {
   }
 
   @Test
-  func `Swiping into full screen decodes, off by default`() throws {
-    #expect(Config().input.swipeEntersFullscreen == false)
-    let config = try Config.decode(Data("[input]\nswipe_enters_fullscreen = true\n".utf8))
-    #expect(config.input.swipeEntersFullscreen)
+  func `Grouping windows by app decodes, off by default`() throws {
+    #expect(Config().layout.groupWindowsByApp == false)
+    let config = try Config.decode(Data("[layout]\ngroup_windows_by_app = true\n".utf8))
+    #expect(config.layout.groupWindowsByApp)
+  }
+
+  @Test
+  func `Remembered app widths decode, off by default`() throws {
+    #expect(Config().layout.rememberAppWidths == false)
+    let config = try Config.decode(Data("[layout]\nremember_app_widths = true\n".utf8))
+    #expect(config.layout.rememberAppWidths)
+  }
+
+  @Test
+  func `Float new windows and the green button decode, off by default`() throws {
+    #expect(Config().layout.floatNewWindows == false)
+    #expect(Config().input.greenButtonMaximizes == false)
+    let config = try Config.decode(Data("[input]\ngreen_button_maximizes = true\n[layout]\nfloat_new_windows = true\n".utf8))
+    #expect(config.layout.floatNewWindows)
+    #expect(config.input.greenButtonMaximizes)
   }
 }

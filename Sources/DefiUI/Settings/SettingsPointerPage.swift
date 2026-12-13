@@ -42,12 +42,22 @@ struct PointerSettingsView: View {
             "Moves the pointer to the center of a window you focus with the keyboard, unless it is already inside.")
         }
           .settingsSearchTarget(.pointerFollowsFocus)
+        Toggle(isOn: boolBinding(
+          model, table: "input", key: "green_button_maximizes", value: input.greenButtonMaximizes
+        )) {
+          SettingsInfoLabel(SettingsOption.greenButtonMaximizes.title,
+            "The green button tiles a floating window and toggles a tiled window's full width. Option-click floats a tiled window again. Command-click enters macOS full screen.")
+        }
+          .settingsSearchTarget(.greenButtonMaximizes)
       }
       Section("Trackpad", symbol: "hand.draw", color: .teal) {
         SettingsPointerDemoView(demo: gestureDemo, input: input)
-        ScrollGestureSettings(model: model, request: request)
-          .onHover { if $0 { gestureDemo = .swipe } }
-        if input.scrollGestures || request.reveals(.scrollGestureSpeed, .scrollGestureSnap, .swipeEntersFullscreen) {
+        DeskGestureSettings(model: model)
+        if !input.deskGestures {
+          ScrollGestureSettings(model: model, request: request)
+            .onHover { if $0 { gestureDemo = .swipe } }
+        }
+        if input.stripSwipesActive || request.reveals(.scrollGestureSpeed, .scrollGestureSnap, .swipeRelease) {
           SettingsNumberRow(
             title: SettingsOption.scrollGestureSpeed.title,
             value: input.scrollGestureSpeed * 100,
@@ -63,21 +73,23 @@ struct PointerSettingsView: View {
           }
             .settingsSearchTarget(.scrollGestureSnap)
             .onHover { if $0 { gestureDemo = .swipe } }
-          Toggle(isOn: boolBinding(
-            model, table: "input", key: "swipe_enters_fullscreen", value: input.swipeEntersFullscreen
-          )) {
-            SettingsInfoLabel(SettingsOption.swipeEntersFullscreen.title,
-              "Slowing a swipe to a stop on a full screen window's placeholder opens its Space. A quick flick past it does not.")
+          Picker(SettingsOption.swipeRelease.title,
+            selection: rawBinding(model, table: "input", key: "swipe_release", value: input.swipeRelease)) {
+            Text("Nearest column").tag(SwipeRelease.nearest)
+            Text("Direction of the fingers").tag(SwipeRelease.direction)
           }
-            .settingsSearchTarget(.swipeEntersFullscreen)
+            .settingsSearchTarget(.swipeRelease)
+            .onHover { if $0 { gestureDemo = .swipe } }
         }
         Toggle(isOn: boolBinding(model, table: "input", key: "haptics", value: input.haptics)) {
           SettingsInfoLabel(SettingsOption.haptics.title,
             "Taps a Force Touch trackpad as a swipe or a dragged window reaches another column or workspace, or a resized window its width limit.")
         }
           .settingsSearchTarget(.haptics)
-        OverviewGestureSettings(model: model)
-          .onHover { if $0 { gestureDemo = .overview } }
+        if !input.deskGestures {
+          OverviewGestureSettings(model: model)
+            .onHover { if $0 { gestureDemo = .overview } }
+        }
         WindowTilingConflict()
       }
     }
@@ -174,6 +186,42 @@ struct ScrollGestureSettings: View {
     }
     let count = fingers == 3 ? "three" : "four"
     return "macOS already uses \(count)-finger swipes\(direction). Change them in More Gestures to use them here."
+  }
+}
+
+/// `gesture_layout`: the desk layout puts every swipe on four fingers, split by direction.
+@MainActor
+struct DeskGestureSettings: View {
+  let model: DefiSettingsModel
+
+  var body: some View {
+    let input = model.config.input
+    Picker(selection: rawBinding(model, table: "input", key: "gesture_layout", value: input.gestureLayout)) {
+      Text("Classic").tag(GestureLayout.classic)
+      Text("Desk").tag(GestureLayout.desk)
+    } label: {
+      SettingsInfoLabel(SettingsOption.gestureLayout.title, input.deskGestures
+        ? "Four fingers: left or right for columns, up for the Overview, down for the next window in the column."
+        : "Set up the strip and Overview swipes one by one below.")
+    }
+      .settingsSearchTarget(.gestureLayout)
+    if input.deskGestures, let conflict = conflict(systemTrackpadSwipes(fingers: 4)) {
+      HStack(alignment: .firstTextBaseline) {
+        Label(conflict, systemImage: "exclamationmark.triangle")
+          .font(.caption)
+        Spacer()
+        MoreGesturesButton()
+      }
+    }
+  }
+
+  private func conflict(_ system: (horizontal: Bool, vertical: Bool)) -> String? {
+    switch (system.horizontal, system.vertical) {
+    case (true, true): "macOS already uses four-finger swipes. Change them in More Gestures to use the desk layout."
+    case (true, false): "macOS already uses four-finger swipes left and right, so the strip does not move. Change them in More Gestures."
+    case (false, true): "macOS already uses four-finger swipes up and down, so the Overview and the column swipe stay off. Change them in More Gestures."
+    case (false, false): nil
+    }
   }
 }
 

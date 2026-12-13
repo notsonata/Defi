@@ -47,6 +47,27 @@ struct LayoutSettingsView: View {
           Text("Show as tabs").tag(ColumnDisplay.tabbed.rawValue)
         }
         .settingsSearchTarget(.newColumns)
+        Toggle(isOn: boolBinding(
+          model, table: "layout", key: "group_windows_by_app", value: model.config.layout.groupWindowsByApp
+        )) {
+          SettingsInfoLabel(SettingsOption.groupWindowsByApp.title,
+            "A new window joins a column of the same app on its workspace as a tab, instead of opening its own column.")
+        }
+          .settingsSearchTarget(.groupWindowsByApp)
+        Toggle(isOn: boolBinding(
+          model, table: "layout", key: "remember_app_widths", value: model.config.layout.rememberAppWidths
+        )) {
+          SettingsInfoLabel(SettingsOption.rememberAppWidths.title,
+            "A new column takes the width you last gave a window of the same app, by resizing it or with a width command. A rule's initial width still comes first.")
+        }
+          .settingsSearchTarget(.rememberAppWidths)
+        Toggle(isOn: boolBinding(
+          model, table: "layout", key: "float_new_windows", value: model.config.layout.floatNewWindows
+        )) {
+          SettingsInfoLabel(SettingsOption.floatNewWindows.title,
+            "New windows open floating at their own size and place. Tile one with Float or Tile Window, or with the green button when that is on. Rules set to force-tiled still tile.")
+        }
+          .settingsSearchTarget(.floatNewWindows)
       }
       PresetsSettings(
         title: "Width presets", footer: "Cycle Width switches between these sizes in list order.",
