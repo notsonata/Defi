@@ -30,6 +30,8 @@ public struct InputConfig: Codable, Equatable, Sendable {
   public var overviewGesture: Bool
   /// Three or four.
   public var overviewGestureFingers: Int
+  /// The green title bar button tiles a floating window and toggles a tiled one's full width.
+  public var greenButtonMaximizes: Bool
   /// `desk` puts the strip, the Overview and the column's windows on four-finger swipes.
   public var gestureLayout: GestureLayout
 
@@ -47,6 +49,7 @@ public struct InputConfig: Codable, Equatable, Sendable {
     haptics: Bool = true,
     overviewGesture: Bool = false,
     overviewGestureFingers: Int = 4,
+    greenButtonMaximizes: Bool = false,
     gestureLayout: GestureLayout = .classic
   ) {
     self.focusFollowsMouse = focusFollowsMouse
@@ -62,6 +65,7 @@ public struct InputConfig: Codable, Equatable, Sendable {
     self.haptics = haptics
     self.overviewGesture = overviewGesture
     self.overviewGestureFingers = overviewGestureFingers
+    self.greenButtonMaximizes = greenButtonMaximizes
     self.gestureLayout = gestureLayout
   }
 
@@ -91,6 +95,7 @@ public struct InputConfig: Codable, Equatable, Sendable {
     case haptics
     case overviewGesture = "overview_gesture"
     case overviewGestureFingers = "overview_gesture_fingers"
+    case greenButtonMaximizes = "green_button_maximizes"
     case gestureLayout = "gesture_layout"
   }
 
@@ -110,6 +115,7 @@ public struct InputConfig: Codable, Equatable, Sendable {
     haptics = try values.decode(.haptics, default: d.haptics)
     overviewGesture = try values.decode(.overviewGesture, default: d.overviewGesture)
     overviewGestureFingers = try values.decode(.overviewGestureFingers, default: d.overviewGestureFingers)
+    greenButtonMaximizes = try values.decode(.greenButtonMaximizes, default: d.greenButtonMaximizes)
     gestureLayout = try values.decode(.gestureLayout, default: d.gestureLayout)
   }
 }
@@ -292,6 +298,8 @@ public struct LayoutConfig: Codable, Equatable, Sendable {
   public var outerLeftGap: Double?
   public var reservedTop: Double
   public var reservedBottom: Double
+  /// New windows that would tile open floating instead; `force-tiled` rules still tile.
+  public var floatNewWindows: Bool
   /// Overrides keyed by display name, matched case-insensitively like `rules.monitor`.
   public var monitors: [String: MonitorLayoutConfig]
 
@@ -309,6 +317,7 @@ public struct LayoutConfig: Codable, Equatable, Sendable {
     outerLeftGap: Double? = nil,
     reservedTop: Double = 0,
     reservedBottom: Double = 0,
+    floatNewWindows: Bool = false,
     monitors: [String: MonitorLayoutConfig] = [:]
   ) {
     self.defaultColumnWidth = defaultColumnWidth
@@ -324,6 +333,7 @@ public struct LayoutConfig: Codable, Equatable, Sendable {
     self.outerLeftGap = outerLeftGap
     self.reservedTop = reservedTop
     self.reservedBottom = reservedBottom
+    self.floatNewWindows = floatNewWindows
     self.monitors = monitors
   }
 
@@ -341,6 +351,7 @@ public struct LayoutConfig: Codable, Equatable, Sendable {
     case outerLeftGap = "outer_left_gap"
     case reservedTop = "reserved_top"
     case reservedBottom = "reserved_bottom"
+    case floatNewWindows = "float_new_windows"
     case monitors
   }
 
@@ -367,6 +378,7 @@ public struct LayoutConfig: Codable, Equatable, Sendable {
     outerLeftGap = try values.decodeIfPresent(Double.self, forKey: .outerLeftGap)
     reservedTop = try values.decode(.reservedTop, default: d.reservedTop)
     reservedBottom = try values.decode(.reservedBottom, default: d.reservedBottom)
+    floatNewWindows = try values.decode(.floatNewWindows, default: d.floatNewWindows)
     monitors = try values.decode(.monitors, default: d.monitors)
   }
 }

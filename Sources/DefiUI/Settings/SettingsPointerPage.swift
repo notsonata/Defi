@@ -42,6 +42,13 @@ struct PointerSettingsView: View {
             "Moves the pointer to the center of a window you focus with the keyboard, unless it is already inside.")
         }
           .settingsSearchTarget(.pointerFollowsFocus)
+        Toggle(isOn: boolBinding(
+          model, table: "input", key: "green_button_maximizes", value: input.greenButtonMaximizes
+        )) {
+          SettingsInfoLabel(SettingsOption.greenButtonMaximizes.title,
+            "The green button tiles a floating window and toggles a tiled window's full width. Option-click floats a tiled window again. Command-click enters macOS full screen.")
+        }
+          .settingsSearchTarget(.greenButtonMaximizes)
       }
       Section("Trackpad", symbol: "hand.draw", color: .teal) {
         SettingsPointerDemoView(demo: gestureDemo, input: input)

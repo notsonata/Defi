@@ -511,5 +511,13 @@ struct ConfigTests {
     }
     _ = try Config.decode(Data("[layout]\n[[rules]]\napp_id = \"a\"\nwindow = \"force-tiled\"\n".utf8), removedKeys: removed)
   }
-}
 
+  @Test
+  func `Float new windows and the green button decode, off by default`() throws {
+    #expect(Config().layout.floatNewWindows == false)
+    #expect(Config().input.greenButtonMaximizes == false)
+    let config = try Config.decode(Data("[input]\ngreen_button_maximizes = true\n[layout]\nfloat_new_windows = true\n".utf8))
+    #expect(config.layout.floatNewWindows)
+    #expect(config.input.greenButtonMaximizes)
+  }
+}

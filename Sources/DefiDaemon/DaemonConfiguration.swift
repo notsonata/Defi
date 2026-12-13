@@ -180,6 +180,9 @@ extension Daemon {
       hotKeys?.overviewModeSetter(overviewState.isOpen)
       publishNativeFullscreenToInput()
     }
+    if previousConfig.input.greenButtonMaximizes != nextConfig.input.greenButtonMaximizes {
+      installGreenButton()
+    }
     if previousConfig.menuBar != nextConfig.menuBar {
       updateMenuBarAvailability()
     }
