@@ -1,0 +1,70 @@
+name: Test build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-build
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  dmg:
+    name: Ad-hoc signed DMG
+    runs-on: macos-26
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Build and sign the app
+        env:
+          DEFI_BUILD_ARCH: arm64
+          DEFI_CODESIGN_IDENTITY: '-'
+        run: ./script/build_and_run.sh --stage
+
+      - name: Package DMG
+        run: |
+          name="Defi-test-${GITHUB_SHA::7}.dmg"
+          root="$(mktemp -d)"
+          /usr/bin/ditto dist/Defi.app "$root/Defi.app"
+          ln -s /Applications "$root/Applications"
+          /usr/bin/hdiutil create -quiet -volname Defi -srcfolder "$root" -format UDZO "dist/$name"
+          /usr/bin/hdiutil verify -quiet "dist/$name"
+          (cd dist && /usr/bin/shasum -a 256 "$name" > "$name.sha256")
+          echo "DMG_NAME=$name" >> "$GITHUB_ENV"
+
+      - name: Publish test release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=test-build
+          cat > "$RUNNER_TEMP/notes.md" <<NOTES
+          Test build of main at ${GITHUB_SHA::7}, replaced on every push to main.
+
+          This build is ad-hoc signed, not notarized. After copying Defi.app to Applications, clear the download quarantine once:
+
+              xattr -dr com.apple.quarantine /Applications/Defi.app
+
+          Each new build has a new signature, so macOS asks for Accessibility permission again. Remove the old Defi entry in System Settings > Privacy & Security > Accessibility before granting it.
+          NOTES
+          gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag >/dev/null 2>&1 || true
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --latest=false --title "Defi test build ${GITHUB_SHA::7}" \
+            --notes-file "$RUNNER_TEMP/notes.md" "dist/$DMG_NAME" "dist/$DMG_NAME.sha256"
