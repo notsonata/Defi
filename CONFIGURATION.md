@@ -83,6 +83,7 @@ outer_bottom_gap = 8
 outer_left_gap = 8
 reserved_top = 0
 reserved_bottom = 0
+group_windows_by_app = false
 ```
 
 | Setting | Default | Values | Description |
@@ -97,6 +98,7 @@ reserved_bottom = 0
 | `outer_top_gap`, `outer_right_gap`, `outer_bottom_gap`, `outer_left_gap` | `gaps` | `0` to `256` | Override the gap on one monitor edge. |
 | `reserved_top` | `0` | `0` to `512` | Extra top inset below the macOS menu bar, for a status bar such as SketchyBar. |
 | `reserved_bottom` | `0` | `0` to `512` | Extra bottom inset. |
+| `group_windows_by_app` | `false` | boolean | Opens an app's new windows as tabs in a column it already has. See [Grouping windows by app](#grouping-windows-by-app). |
 
 Widths are fractions of the monitor's usable width: the monitor width minus the
 left and right outer gaps, plus the space between two windows. Fractions that
@@ -107,6 +109,19 @@ with the monitor.
 
 Reserved values are extra insets, not bar heights. See the
 [SketchyBar integration](contrib/sketchybar/README.md) to compute them.
+
+### Grouping windows by app
+
+With `group_windows_by_app = true`, a new tiled window joins a column on its
+workspace that already holds a window of the same app, matched by bundle ID. It
+becomes the column's last tab and the column shows as tabs. The focused column
+wins when it matches; otherwise the nearest matching column does. The new tab
+takes focus only when the window would have taken focus anyway.
+
+These windows open their own column as usual: an app's first window on the
+workspace, floating windows, and windows a rule places with `workspace`,
+`monitor`, `pin` or `window = "force-tiled"`. A tab you expel with
+`consume-or-expel-window` becomes a normal column and stays there.
 
 ### Per-display column widths
 
@@ -1459,6 +1474,7 @@ default_column_display = "normal"
 gaps = 8
 reserved_top = 0
 reserved_bottom = 0
+group_windows_by_app = false
 
 [input]
 focus_follows_mouse = false

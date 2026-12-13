@@ -47,6 +47,13 @@ struct LayoutSettingsView: View {
           Text("Show as tabs").tag(ColumnDisplay.tabbed.rawValue)
         }
         .settingsSearchTarget(.newColumns)
+        Toggle(isOn: boolBinding(
+          model, table: "layout", key: "group_windows_by_app", value: model.config.layout.groupWindowsByApp
+        )) {
+          SettingsInfoLabel(SettingsOption.groupWindowsByApp.title,
+            "A new window joins a column of the same app on its workspace as a tab, instead of opening its own column.")
+        }
+          .settingsSearchTarget(.groupWindowsByApp)
       }
       PresetsSettings(
         title: "Width presets", footer: "Cycle Width switches between these sizes in list order.",

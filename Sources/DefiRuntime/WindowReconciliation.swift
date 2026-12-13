@@ -69,6 +69,19 @@ public func discoverWindow(
         state.monitors[monitorIndex].workspaces[workspaceIndex].floatingWindows.count - 1
       state.monitors[monitorIndex].workspaces[workspaceIndex].focusedLayer = .floating
     }
+  } else if state.groupsWindowsByApp, decision.workspace == nil, decision.monitor == nil, decision.pin == nil,
+    !decision.forceTiling,
+    let columnIndex = appColumnIndex(
+      for: window, in: state.monitors[monitorIndex].workspaces[workspaceIndex], windows: state.windows)
+  {
+    let previousSelection = state.monitors[monitorIndex].workspaces[workspaceIndex].selectedWindowID
+    joinAppColumn(window.id, columnIndex: columnIndex, focus: followsFocus,
+      workspace: &state.monitors[monitorIndex].workspaces[workspaceIndex], settings: state.layout)
+    if followsFocus {
+      state.monitors[monitorIndex].workspaces[workspaceIndex].focusedLayer = .tiled
+      state.monitors[monitorIndex].workspaces[workspaceIndex].focusReturn =
+        previousSelection.map { FocusReturn(opened: window.id, previous: $0) }
+    }
   } else {
     let previousSelection = state.monitors[monitorIndex].workspaces[workspaceIndex].selectedWindowID
     insertNewWindow(
@@ -598,3 +611,29 @@ func restoreSelection(
   workspace.columns[columnIndex].focusedWindow = windowIndex
   workspace.focusedLayer = .tiled
 }
+
+/// The column of the window's app on this workspace: the focused one, else the nearest.
+func appColumnIndex(for window: Window, in workspace: Workspace, windows: [WindowID: Window]) -> Int? {
+  let appID = window.appID.lowercased()
+  guard !appID.isEmpty else { return nil }
+  let matches = workspace.columns.indices.filter { index in
+    workspace.columns[index].windows.contains { id in
+      id != window.id && windows[id]?.appID.lowercased() == appID
+    }
+  }
+  if matches.contains(workspace.focusedColumn) { return workspace.focusedColumn }
+  return matches.min { abs($0 - workspace.focusedColumn) < abs($1 - workspace.focusedColumn) }
+}
+
+/// Adds the window as the column's last tab and shows the column as tabs.
+func joinAppColumn(
+  _ windowID: WindowID, columnIndex: Int, focus: Bool, workspace: inout Workspace, settings: LayoutSettings
+) {
+  workspace.columns[columnIndex].windows.append(windowID)
+  workspace.columns[columnIndex].display = .tabbed
+  guard focus else { return }
+  workspace.columns[columnIndex].focusedWindow = workspace.columns[columnIndex].windows.count - 1
+  workspace.focusedColumn = columnIndex
+  repairWorkspaceScroll(&workspace, settings: settings)
+}
+

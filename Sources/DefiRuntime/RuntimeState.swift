@@ -87,6 +87,7 @@ public struct RuntimeState: Equatable, Sendable {
   public var latestWindowID: WindowID?
   /// The scratchpad's windows, shown as floating windows or parked in `Workspace.scratchpadWindows`.
   public var scratchpadWindowIDs: [WindowID] = []
+  public var groupsWindowsByApp: Bool
 
   public init(config: Config) {
     self.monitors = []
@@ -108,6 +109,7 @@ public struct RuntimeState: Equatable, Sendable {
     self.pendingNativeFullscreenWidthResetWindowIDs = []
     self.suspendedTiledPlacements = [:]
     self.reservedEdgesByMonitor = [:]
+    self.groupsWindowsByApp = config.layout.groupWindowsByApp
   }
 
   private static func workspaceMap<Value>(_ raw: [String: Value]) -> [WorkspaceID: Value] {
@@ -180,6 +182,7 @@ public struct RuntimeState: Equatable, Sendable {
     layout = LayoutSettings(config: config)
     monitorLayouts = config.layout.monitors
     windowRules = config.rules
+    groupsWindowsByApp = config.layout.groupWindowsByApp
     workspaceNames = nextWorkspaceNames
     defaultWorkspace = config.workspaces.defaultName.map(WorkspaceID.init(rawValue:))
     workspaceMonitorPositions = nextWorkspaceMonitorPositions

@@ -38,6 +38,7 @@ enum SettingsOption: String, CaseIterable, Sendable {
   case focusedColumn
   case centerLoneColumn
   case newColumns
+  case groupWindowsByApp
   case widthPresets
   case heightPresets
   case displayLayouts
@@ -106,6 +107,7 @@ enum SettingsOption: String, CaseIterable, Sendable {
     case .focusedColumn: (.layout, "Focused column", "layout.center_focused_column reveal as needed always center on overflow")
     case .centerLoneColumn: (.layout, "Center a lone column", "layout.always_center_single_column single only one column middle")
     case .newColumns: (.layout, "New columns", "layout.default_column_display tabbed tabs normal stacked column display")
+    case .groupWindowsByApp: (.layout, "Group windows by app", "layout.group_windows_by_app tabs same app column group")
     case .widthPresets: (.layout, "Width presets", "layout.preset_column_widths cycle width preset add remove")
     case .heightPresets: (
       .layout, "Height presets", "layout.preset_window_heights switch stacked window height preset add remove"
