@@ -17,7 +17,6 @@ struct GroupWindowsByAppTests {
     _ rawID: UInt64, _ appID: String, config: Config, focus: Bool = true, state: inout RuntimeState
   ) throws {
     let window = testWindow(rawID, appID: appID, monitorID: monitorID)
-    state.windows[window.id] = window
     var decision = config.decision(for: window)
     decision.openFocused = focus
     try discoverWindow(window, decision: decision, state: &state)
