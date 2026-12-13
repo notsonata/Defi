@@ -93,18 +93,25 @@ public final class GreenButtonMonitor: @unchecked Sendable {
       self.source = source
       self.reference = reference
     }
-    let thread = Thread { [self] in
-      let runLoop = CFRunLoopGetCurrent()!
-      lock.withLock { self.runLoop = runLoop }
-      CFRunLoopAddSource(runLoop, source, .commonModes)
-      CGEvent.tapEnable(tap: port, enable: true)
-      ready.signal()
-      CFRunLoopRun()
-    }
+    let thread = Thread { [self] in run() }
     thread.name = "com.qeude.defi.green-button"
     thread.qualityOfService = .userInteractive
     thread.start()
     ready.wait()
+  }
+
+  private func run() {
+    let runLoop = CFRunLoopGetCurrent()!
+    let (port, source) = lock.withLock {
+      self.runLoop = runLoop
+      return (self.port, self.source)
+    }
+    if let port, let source {
+      CFRunLoopAddSource(runLoop, source, .commonModes)
+      CGEvent.tapEnable(tap: port, enable: true)
+    }
+    ready.signal()
+    CFRunLoopRun()
   }
 
   public func stop() {
