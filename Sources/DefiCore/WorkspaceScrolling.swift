@@ -334,6 +334,32 @@ public struct ScrollGestureSnapRests: Sendable {
     return (chosen.column, chosen.offset, chosen.focus)
   }
 
+  /// The view before the gesture: the selected column at its resting place.
+  public var origin: (column: Int, offset: Double, focus: ScrollFocus?)? {
+    rests.first { $0.column == focusedColumn }
+  }
+
+  /// The next column from the selected one, toward later columns for a positive `direction`
+  /// and earlier ones otherwise, resting where a key press would leave it. `distance` is how
+  /// far, in strip widths, the strip moves to get there; a neighbour already in view counts
+  /// the next move of the strip that way instead, or one strip width when the strip cannot
+  /// move. Nil past the end of the strip.
+  public func adjacent(_ direction: Int) -> (column: Int, offset: Double, focus: ScrollFocus?, distance: Double)? {
+    let start = origin?.offset ?? rest
+    let next = direction > 0
+      ? rests.first { $0.column > focusedColumn }
+      : rests.last { $0.column < focusedColumn }
+    guard let next else { return nil }
+    var distance = abs(next.offset - start)
+    if distance < 1e-6 {
+      let moved = direction > 0
+        ? byOffset.first { $0.offset > start + 1e-6 }?.offset
+        : byOffset.last { $0.offset < start - 1e-6 }?.offset
+      distance = moved.map { abs($0 - start) } ?? 1
+    }
+    return (next.column, next.offset, next.focus, distance)
+  }
+
   /// The column a release at `current` without momentum lands on, as `snap` chooses it:
   /// without allocating, so a gesture can ask at every frame.
   public func landing(current: Double) -> Int {
