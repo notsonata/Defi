@@ -47,6 +47,13 @@ struct LayoutSettingsView: View {
           Text("Show as tabs").tag(ColumnDisplay.tabbed.rawValue)
         }
         .settingsSearchTarget(.newColumns)
+        Toggle(isOn: boolBinding(
+          model, table: "layout", key: "float_new_windows", value: model.config.layout.floatNewWindows
+        )) {
+          SettingsInfoLabel(SettingsOption.floatNewWindows.title,
+            "New windows open floating at their own size and place. Tile one with Float or Tile Window, or with the green button when that is on. Rules set to force-tiled still tile.")
+        }
+          .settingsSearchTarget(.floatNewWindows)
       }
       PresetsSettings(
         title: "Width presets", footer: "Cycle Width switches between these sizes in list order.",

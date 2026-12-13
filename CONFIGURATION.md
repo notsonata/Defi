@@ -83,6 +83,7 @@ outer_bottom_gap = 8
 outer_left_gap = 8
 reserved_top = 0
 reserved_bottom = 0
+float_new_windows = false
 ```
 
 | Setting | Default | Values | Description |
@@ -97,6 +98,7 @@ reserved_bottom = 0
 | `outer_top_gap`, `outer_right_gap`, `outer_bottom_gap`, `outer_left_gap` | `gaps` | `0` to `256` | Override the gap on one monitor edge. |
 | `reserved_top` | `0` | `0` to `512` | Extra top inset below the macOS menu bar, for a status bar such as SketchyBar. |
 | `reserved_bottom` | `0` | `0` to `512` | Extra bottom inset. |
+| `float_new_windows` | `false` | boolean | Opens every new window Defi would tile as a floating window, at the size and place its app gave it. See [Floating new windows](#floating-new-windows). |
 
 Widths are fractions of the monitor's usable width: the monitor width minus the
 left and right outer gaps, plus the space between two windows. Fractions that
@@ -107,6 +109,15 @@ with the monitor.
 
 Reserved values are extra insets, not bar heights. See the
 [SketchyBar integration](contrib/sketchybar/README.md) to compute them.
+
+### Floating new windows
+
+With `float_new_windows = true`, a window that opens while Defi runs floats
+where its app put it instead of joining the strip. Windows already on the strip
+stay tiled, and so do windows Defi finds when it starts or that come back from
+minimize or hide. A rule with `window = "force-tiled"` still tiles its windows.
+`toggle-floating` tiles a floating window after the focused column, and so does
+the green button with `[input] green_button_maximizes = true`.
 
 ### Per-display column widths
 
@@ -855,6 +866,7 @@ scroll_gesture_snap = true
 haptics = true
 overview_gesture = false
 overview_gesture_fingers = 4
+green_button_maximizes = false
 ```
 
 | Setting | Default | Values | Description |
@@ -871,10 +883,28 @@ overview_gesture_fingers = 4
 | `haptics` | `true` | boolean | Taps a Force Touch trackpad as a swipe or a dragged window reaches another column or workspace, or a resized window its width limit. |
 | `overview_gesture` | `false` | boolean | Opens the Overview with a swipe up and closes it with one down. Needs Mission Control's swipe elsewhere; see [Overview gesture](#overview-gesture). |
 | `overview_gesture_fingers` | `4` | `3`, `4` | Fingers that swipe the Overview open and closed. |
+| `green_button_maximizes` | `false` | boolean | Gives the green title bar button of managed windows to Defi. See [Green button](#green-button). |
 
 Pointer-driven focus never moves the pointer, and CLI commands and native app
 focus changes never do either, so the two options can run together without
 feedback loops.
+
+### Green button
+
+With `green_button_maximizes = true`, a click on the green button of a managed
+window does this:
+
+| Click | Floating window | Tiled window |
+| --- | --- | --- |
+| Green | Tiles it, as `toggle-floating` does. | Toggles full width, as `maximize-column` does. |
+| Option-green | Left to macOS. | Floats it again, as `toggle-floating` does. |
+| Command-green | macOS native full screen. | macOS native full screen. |
+
+Dialogs, sheets, automatically floated windows, and windows in native full
+screen keep the macOS button. Fn-F stays the macOS full screen toggle. Defi
+checks the window again when the click arrives and does nothing if its tiling
+changed in between. Only clicks in a window's title bar corner are read through
+Accessibility, with a 50 ms limit, so other clicks never wait.
 
 ### Scroll gestures
 
@@ -1459,6 +1489,7 @@ default_column_display = "normal"
 gaps = 8
 reserved_top = 0
 reserved_bottom = 0
+float_new_windows = false
 
 [input]
 focus_follows_mouse = false
@@ -1472,6 +1503,7 @@ scroll_gesture_snap = true
 haptics = true
 overview_gesture = false
 overview_gesture_fingers = 4
+green_button_maximizes = false
 
 [menu_bar]
 enabled = true

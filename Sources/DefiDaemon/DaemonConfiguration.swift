@@ -179,6 +179,9 @@ extension Daemon {
       installHotKeys()
       hotKeys?.overviewModeSetter(overviewState.isOpen)
     }
+    if previousConfig.input.greenButtonMaximizes != nextConfig.input.greenButtonMaximizes {
+      installGreenButton()
+    }
     if previousConfig.menuBar != nextConfig.menuBar {
       updateMenuBarAvailability()
     }

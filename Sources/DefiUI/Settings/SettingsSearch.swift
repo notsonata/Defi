@@ -38,6 +38,7 @@ enum SettingsOption: String, CaseIterable, Sendable {
   case focusedColumn
   case centerLoneColumn
   case newColumns
+  case floatNewWindows
   case widthPresets
   case heightPresets
   case displayLayouts
@@ -50,6 +51,7 @@ enum SettingsOption: String, CaseIterable, Sendable {
   case modSymbol
   case focusFollowsPointer
   case pointerFollowsFocus
+  case greenButtonMaximizes
   case pointerFocusScroll
   case pointerFocusDelay
   case scrollGestures
@@ -106,6 +108,7 @@ enum SettingsOption: String, CaseIterable, Sendable {
     case .focusedColumn: (.layout, "Focused column", "layout.center_focused_column reveal as needed always center on overflow")
     case .centerLoneColumn: (.layout, "Center a lone column", "layout.always_center_single_column single only one column middle")
     case .newColumns: (.layout, "New columns", "layout.default_column_display tabbed tabs normal stacked column display")
+    case .floatNewWindows: (.layout, "Float new windows", "layout.float_new_windows floating open tile green button")
     case .widthPresets: (.layout, "Width presets", "layout.preset_column_widths cycle width preset add remove")
     case .heightPresets: (
       .layout, "Height presets", "layout.preset_window_heights switch stacked window height preset add remove"
@@ -126,6 +129,7 @@ enum SettingsOption: String, CaseIterable, Sendable {
     case .modSymbol: (.keyboard, "Show mod as ✧", "mod hyper symbol shortcut display")
     case .focusFollowsPointer: (.input, "Focus follows pointer", "input.focus_follows_mouse mouse")
     case .pointerFollowsFocus: (.input, "Move pointer to keyboard focus", "input.mouse_follows_focus mouse")
+    case .greenButtonMaximizes: (.input, "Green button tiles windows", "input.green_button_maximizes zoom maximize full width float tile traffic light")
     case .pointerFocusScroll: (.input, "Maximum pointer-focus scroll", "input.focus_follows_mouse_max_scroll_amount mouse")
     case .pointerFocusDelay: (.input, "Pointer-focus delay", "input.focus_follows_mouse_delay_ms mouse")
     case .scrollGestures: (.input, "Move the strip with swipes", "input.scroll_gestures trackpad swipe gesture wheel")
