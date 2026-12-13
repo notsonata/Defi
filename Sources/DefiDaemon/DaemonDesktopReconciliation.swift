@@ -148,6 +148,7 @@ extension Daemon {
   static let topologySaveDebounce: TimeInterval = 2
 
   func flushPendingTopologyWrite() {
+    flushPendingAppWidthsWrite()
     guard topologySaveWorkItem != nil else { return }
     topologySaveWorkItem?.cancel()
     topologySaveWorkItem = nil

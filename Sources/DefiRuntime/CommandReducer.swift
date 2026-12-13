@@ -496,6 +496,19 @@ public func reduce(
     case .spawnShell, .closeWindow:
       break
     }
+    switch command {
+    case .cycleWidth, .maximizeColumn, .setColumnWidth, .expandColumnToAvailableWidth:
+      if let workspace = state.monitors[monitorIndex].workspaces.first(where: {
+        $0.id == state.monitors[monitorIndex].activeWorkspace
+      }), workspace.columns.indices.contains(workspace.focusedColumn) {
+        let column = workspace.columns[workspace.focusedColumn]
+        if column.windows.indices.contains(column.focusedWindow) {
+          state.rememberAppWidth(of: column.windows[column.focusedWindow])
+        }
+      }
+    default:
+      break
+    }
   } catch let error as LayoutError {
     throw ReducerError.layout(error)
   } catch let rejection as StackRejection {

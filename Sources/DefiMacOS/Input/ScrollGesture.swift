@@ -13,6 +13,9 @@ public enum ScrollGestureAction: Equatable, Sendable {
   case panEnded(id: UInt64, travel: Double, velocity: Double, timestamp: TimeInterval)
   case focusColumn(Direction, timestamp: TimeInterval)
   case focusWorkspace(Direction, timestamp: TimeInterval)
+  /// The desk layout's swipe down, released past its threshold: the next window of the
+  /// focused column on the display at `location`, back to the first after the last.
+  case cycleColumnWindows(location: CGPoint, timestamp: TimeInterval)
 }
 
 /// One scroll event, normalized from its CGEvent fields.
@@ -343,6 +346,9 @@ struct OverviewSwipe {
   /// Leaves the rest of this swipe alone.
   mutating func ignore() { stage = .ignored }
 
+  /// Another swipe on the same fingers picked its axis first: this one leaves it alone, unless it already began.
+  mutating func yield() { if stage == .waiting { stage = .ignored } }
+
   mutating func update(_ touches: [(id: Int, position: CGPoint)], time: TimeInterval,
     overviewOpen: Bool) -> OverviewSwipeEvent? {
     guard let step = swipe.update(touches, time: time) else { return nil }
@@ -387,6 +393,59 @@ struct OverviewSwipe {
   }
 
   private var progress: Double { min(max(((stage == .opening ? -y : y) - Self.start) / Self.travel, 0), 1) }
+}
+
+/// `gesture_layout = "desk"`: a swipe down with the Overview closed cycles the focused
+/// column's windows once, when the fingers lift past `threshold`. The first points pick the
+/// axis, as the strip's swipes do; up belongs to the Overview and sideways to the strip.
+struct DeskCycleSwipe {
+  /// About a fifteenth of the trackpad's width.
+  static let threshold = 200.0
+  enum Step: Equatable {
+    /// The swipe went past the threshold: a release now cycles. One tap marks it.
+    case armed
+    /// Released past the threshold.
+    case cycled
+  }
+  private enum Stage { case waiting, ignored, tracking }
+  private var swipe: FingerSwipe
+  private var x = 0.0, y = 0.0
+  private var stage = Stage.ignored
+  private var armed = false
+
+  init(fingers: Int) { swipe = FingerSwipe(fingers: fingers) }
+
+  var fingers: Int { swipe.fingers }
+
+  /// `verticalAvailable` is false while macOS's own vertical swipe takes these fingers.
+  mutating func update(_ touches: [(id: Int, position: CGPoint)], time: TimeInterval,
+    overviewOpen: Bool, verticalAvailable: @autoclosure () -> Bool = true) -> Step? {
+    guard let step = swipe.update(touches, time: time) else { return nil }
+    guard step.phase == 2 else {
+      defer { (x, y, armed, stage) = (0, 0, false, step.phase == 1 ? .waiting : .ignored) }
+      return stage == .tracking && armed ? .cycled : nil
+    }
+    x += step.dx
+    y += step.dy
+    switch stage {
+    case .waiting:
+      let lock = ScrollGestureRecognizer.axisLock
+      guard x * x + y * y >= lock * lock else { return nil }
+      stage = abs(y) > abs(x) && y > 0 && !overviewOpen && verticalAvailable() ? .tracking : .ignored
+      return nil
+    case .tracking:
+      // Back above the threshold before the lift: no cycle, and the next crossing taps again.
+      guard y >= Self.threshold else {
+        armed = false
+        return nil
+      }
+      guard !armed else { return nil }
+      armed = true
+      return .armed
+    case .ignored:
+      return nil
+    }
+  }
 }
 
 /// The fingers touching the trackpad in a gesture event, or nil for one about no touch at all,

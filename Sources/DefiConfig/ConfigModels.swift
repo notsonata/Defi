@@ -22,12 +22,18 @@ public struct InputConfig: Codable, Equatable, Sendable {
   public var scrollGestureSpeed: Double
   /// Whether a released swipe rests on a column as a key press would place it.
   public var scrollGestureSnap: Bool
+  /// Whether a released swipe lands by its momentum or by the way the fingers were moving.
+  public var swipeRelease: SwipeRelease
   /// Light trackpad taps as a swipe or a dragged window crosses a column.
   public var haptics: Bool
   /// Swiping up opens the Overview and down closes it, as Niri's four-finger swipe.
   public var overviewGesture: Bool
   /// Three or four.
   public var overviewGestureFingers: Int
+  /// The green title bar button tiles a floating window and toggles a tiled one's full width.
+  public var greenButtonMaximizes: Bool
+  /// `desk` puts the strip, the Overview and the column's windows on four-finger swipes.
+  public var gestureLayout: GestureLayout
 
   public init(
     focusFollowsMouse: Bool = false,
@@ -39,9 +45,12 @@ public struct InputConfig: Codable, Equatable, Sendable {
     scrollGestureFingers: Int = 2,
     scrollGestureSpeed: Double = 1,
     scrollGestureSnap: Bool = true,
+    swipeRelease: SwipeRelease = .nearest,
     haptics: Bool = true,
     overviewGesture: Bool = false,
-    overviewGestureFingers: Int = 4
+    overviewGestureFingers: Int = 4,
+    greenButtonMaximizes: Bool = false,
+    gestureLayout: GestureLayout = .classic
   ) {
     self.focusFollowsMouse = focusFollowsMouse
     self.focusFollowsMouseMaxScrollAmount = focusFollowsMouseMaxScrollAmount
@@ -52,14 +61,24 @@ public struct InputConfig: Codable, Equatable, Sendable {
     self.scrollGestureFingers = scrollGestureFingers
     self.scrollGestureSpeed = scrollGestureSpeed
     self.scrollGestureSnap = scrollGestureSnap
+    self.swipeRelease = swipeRelease
     self.haptics = haptics
     self.overviewGesture = overviewGesture
     self.overviewGestureFingers = overviewGestureFingers
+    self.greenButtonMaximizes = greenButtonMaximizes
+    self.gestureLayout = gestureLayout
   }
 
+  public var deskGestures: Bool { gestureLayout == .desk }
+  /// The desk layout splits the vertical axis by direction, so both swipes share four fingers.
+  public var stripSwipesActive: Bool { scrollGestures || deskGestures }
+  public var stripSwipeFingers: Int { deskGestures ? 4 : scrollGestureFingers }
+  public var overviewSwipeFingers: Int { deskGestures ? 4 : overviewGestureFingers }
   /// Swipes that move the strip keep their vertical axis for the workspaces.
-  public var overviewSwipesMoveStrip: Bool { scrollGestures && scrollGestureFingers == overviewGestureFingers }
-  public var overviewGestureActive: Bool { overviewGesture && !overviewSwipesMoveStrip }
+  public var overviewSwipesMoveStrip: Bool {
+    !deskGestures && scrollGestures && scrollGestureFingers == overviewGestureFingers
+  }
+  public var overviewGestureActive: Bool { deskGestures || overviewGesture && !overviewSwipesMoveStrip }
 
   enum CodingKeys: String, CodingKey {
     case focusFollowsMouse = "focus_follows_mouse"
@@ -72,9 +91,12 @@ public struct InputConfig: Codable, Equatable, Sendable {
     case scrollGestureFingers = "scroll_gesture_fingers"
     case scrollGestureSpeed = "scroll_gesture_speed"
     case scrollGestureSnap = "scroll_gesture_snap"
+    case swipeRelease = "swipe_release"
     case haptics
     case overviewGesture = "overview_gesture"
     case overviewGestureFingers = "overview_gesture_fingers"
+    case greenButtonMaximizes = "green_button_maximizes"
+    case gestureLayout = "gesture_layout"
   }
 
   public init(from decoder: Decoder) throws {
@@ -89,9 +111,12 @@ public struct InputConfig: Codable, Equatable, Sendable {
     scrollGestureFingers = try values.decode(.scrollGestureFingers, default: d.scrollGestureFingers)
     scrollGestureSpeed = try values.decode(.scrollGestureSpeed, default: d.scrollGestureSpeed)
     scrollGestureSnap = try values.decode(.scrollGestureSnap, default: d.scrollGestureSnap)
+    swipeRelease = try values.decode(.swipeRelease, default: d.swipeRelease)
     haptics = try values.decode(.haptics, default: d.haptics)
     overviewGesture = try values.decode(.overviewGesture, default: d.overviewGesture)
     overviewGestureFingers = try values.decode(.overviewGestureFingers, default: d.overviewGestureFingers)
+    greenButtonMaximizes = try values.decode(.greenButtonMaximizes, default: d.greenButtonMaximizes)
+    gestureLayout = try values.decode(.gestureLayout, default: d.gestureLayout)
   }
 }
 
@@ -275,6 +300,10 @@ public struct LayoutConfig: Codable, Equatable, Sendable {
   public var reservedBottom: Double
   /// A new tiled window joins a column of its app on its workspace as a tab.
   public var groupWindowsByApp: Bool
+  /// A new column takes the width last chosen for its app, after `initial_column_width`.
+  public var rememberAppWidths: Bool
+  /// New windows that would tile open floating instead; `force-tiled` rules still tile.
+  public var floatNewWindows: Bool
   /// Overrides keyed by display name, matched case-insensitively like `rules.monitor`.
   public var monitors: [String: MonitorLayoutConfig]
 
@@ -293,6 +322,8 @@ public struct LayoutConfig: Codable, Equatable, Sendable {
     reservedTop: Double = 0,
     reservedBottom: Double = 0,
     groupWindowsByApp: Bool = false,
+    rememberAppWidths: Bool = false,
+    floatNewWindows: Bool = false,
     monitors: [String: MonitorLayoutConfig] = [:]
   ) {
     self.defaultColumnWidth = defaultColumnWidth
@@ -309,6 +340,8 @@ public struct LayoutConfig: Codable, Equatable, Sendable {
     self.reservedTop = reservedTop
     self.reservedBottom = reservedBottom
     self.groupWindowsByApp = groupWindowsByApp
+    self.rememberAppWidths = rememberAppWidths
+    self.floatNewWindows = floatNewWindows
     self.monitors = monitors
   }
 
@@ -327,6 +360,8 @@ public struct LayoutConfig: Codable, Equatable, Sendable {
     case reservedTop = "reserved_top"
     case reservedBottom = "reserved_bottom"
     case groupWindowsByApp = "group_windows_by_app"
+    case rememberAppWidths = "remember_app_widths"
+    case floatNewWindows = "float_new_windows"
     case monitors
   }
 
@@ -354,6 +389,8 @@ public struct LayoutConfig: Codable, Equatable, Sendable {
     reservedTop = try values.decode(.reservedTop, default: d.reservedTop)
     reservedBottom = try values.decode(.reservedBottom, default: d.reservedBottom)
     groupWindowsByApp = try values.decode(.groupWindowsByApp, default: d.groupWindowsByApp)
+    rememberAppWidths = try values.decode(.rememberAppWidths, default: d.rememberAppWidths)
+    floatNewWindows = try values.decode(.floatNewWindows, default: d.floatNewWindows)
     monitors = try values.decode(.monitors, default: d.monitors)
   }
 }

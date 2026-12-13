@@ -86,8 +86,9 @@ public func discoverWindow(
     let previousSelection = state.monitors[monitorIndex].workspaces[workspaceIndex].selectedWindowID
     insertNewWindow(
       window.id,
-      width: .fraction(
-        decision.initialColumnWidth ?? state.layout(on: state.monitors[monitorIndex].id).defaultColumnWidth),
+      width: state.openingColumnWidth(
+        appID: window.appID, ruleWidth: decision.initialColumnWidth,
+        defaultWidth: state.layout(on: state.monitors[monitorIndex].id).defaultColumnWidth),
       into: &state.monitors[monitorIndex].workspaces[workspaceIndex],
       settings: state.layout,
       focusInsertedWindow: followsFocus
@@ -250,6 +251,10 @@ public func reconcileWindows(
       let isFrontmostAppSpawn = window.processID != nil && window.processID == frontmostProcessID
       // Only a window the app in use opens now; background restores and pop-ups stay put.
       let opensNow = appliesOpenFocus && isFrontmostAppSpawn && window.id.rawValue > latestWindowID
+      // Windows open when Defi starts, or back from minimize or hide, keep their tiling.
+      if config.layout.floatNewWindows, appliesOpenFocus, window.id.rawValue > latestWindowID {
+        decision = floatingNewWindowDecision(decision, observedFloating: window.floating)
+      }
       try? discoverWindow(
         window,
         decision: decision,
@@ -637,3 +642,10 @@ func joinAppColumn(
   repairWorkspaceScroll(&workspace, settings: settings)
 }
 
+/// A window that would tile opens floating where its app put it, unless a rule forces tiling.
+func floatingNewWindowDecision(_ decision: RuleDecision, observedFloating: Bool) -> RuleDecision {
+  guard !decision.forceTiling, !decision.floating, !observedFloating else { return decision }
+  var floating = decision
+  floating.floating = true
+  return floating
+}

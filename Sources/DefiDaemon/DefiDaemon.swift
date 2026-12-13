@@ -113,12 +113,15 @@ final class Daemon {
     qos: .utility
   )
   var topologySaveWorkItem: DispatchWorkItem?
+  var appWidthsSaveWorkItem: DispatchWorkItem?
+  var savedAppWidthsGeneration: UInt64 = 0
   var lastPersistedTopology: WorkspaceTopology?
   var pointerHitTestTask: Task<Void, Never>?
   var pendingPointerRest: PendingPointerRest?
   var pointerResumeTask: Task<Void, Never>?
   @MainActor var overviewInputMode: @Sendable (Bool) -> Void = { _ in }
   var hotKeys: HotKeyManager?
+  var greenButton: GreenButtonMonitor?
   var overviewState = OverviewPresentationState()
   @MainActor var overviewController: OverviewController?
   var cheatsheetState = CheatsheetState()
@@ -277,6 +280,7 @@ final class Daemon {
       topologyLoadError = error
     }
     state = RuntimeState(config: config, topology: restoredTopology)
+    state.appWidths = decodeAppWidths(try? Data(contentsOf: Self.appWidthsURL(beside: topologyStore.url)))
     lastPersistedTopology = restoredTopology
     floatingWindowFrames = restoredTopology?.floatingWindowFrames ?? [:]
     handedOffKeyedNativeFullscreenWindowID = restoredTopology?.keyedNativeFullscreenWindowID
@@ -392,6 +396,7 @@ final class Daemon {
     }
 
     installHotKeys()
+    installGreenButton()
 
     synchronizeDesktop(
       forceFullWindowRefresh: true,
