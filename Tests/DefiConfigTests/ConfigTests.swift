@@ -335,6 +335,13 @@ struct ConfigTests {
       .centerFocusedColumn == expected)
   }
 
+  @Test(arguments: SwipeRelease.allCases)
+  func decodesSwipeRelease(release: SwipeRelease) throws {
+    #expect(Config().input.swipeRelease == .nearest)
+    #expect(try Config.decode(Data("[input]\nswipe_release = \"\(release.rawValue)\"".utf8)).input
+      .swipeRelease == release)
+  }
+
   @Test(arguments: ColumnDisplay.allCases)
   func decodesDefaultColumnDisplay(display: ColumnDisplay) throws {
     #expect(try Config.decode(Data("[layout]\ndefault_column_display = \"\(display.rawValue)\"".utf8)).layout

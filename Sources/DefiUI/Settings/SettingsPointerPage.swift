@@ -50,7 +50,7 @@ struct PointerSettingsView: View {
           ScrollGestureSettings(model: model, request: request)
             .onHover { if $0 { gestureDemo = .swipe } }
         }
-        if input.stripSwipesActive || request.reveals(.scrollGestureSpeed, .scrollGestureSnap) {
+        if input.stripSwipesActive || request.reveals(.scrollGestureSpeed, .scrollGestureSnap, .swipeRelease) {
           SettingsNumberRow(
             title: SettingsOption.scrollGestureSpeed.title,
             value: input.scrollGestureSpeed * 100,
@@ -65,6 +65,13 @@ struct PointerSettingsView: View {
               : "The strip stops where you let go. The column in the middle gets focus.")
           }
             .settingsSearchTarget(.scrollGestureSnap)
+            .onHover { if $0 { gestureDemo = .swipe } }
+          Picker(SettingsOption.swipeRelease.title,
+            selection: rawBinding(model, table: "input", key: "swipe_release", value: input.swipeRelease)) {
+            Text("Nearest column").tag(SwipeRelease.nearest)
+            Text("Direction of the fingers").tag(SwipeRelease.direction)
+          }
+            .settingsSearchTarget(.swipeRelease)
             .onHover { if $0 { gestureDemo = .swipe } }
         }
         Toggle(isOn: boolBinding(model, table: "input", key: "haptics", value: input.haptics)) {
