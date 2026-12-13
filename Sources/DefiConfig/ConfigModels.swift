@@ -28,6 +28,8 @@ public struct InputConfig: Codable, Equatable, Sendable {
   public var overviewGesture: Bool
   /// Three or four.
   public var overviewGestureFingers: Int
+  /// `desk` puts the strip, the Overview and the column's windows on four-finger swipes.
+  public var gestureLayout: GestureLayout
 
   public init(
     focusFollowsMouse: Bool = false,
@@ -41,7 +43,8 @@ public struct InputConfig: Codable, Equatable, Sendable {
     scrollGestureSnap: Bool = true,
     haptics: Bool = true,
     overviewGesture: Bool = false,
-    overviewGestureFingers: Int = 4
+    overviewGestureFingers: Int = 4,
+    gestureLayout: GestureLayout = .classic
   ) {
     self.focusFollowsMouse = focusFollowsMouse
     self.focusFollowsMouseMaxScrollAmount = focusFollowsMouseMaxScrollAmount
@@ -55,11 +58,19 @@ public struct InputConfig: Codable, Equatable, Sendable {
     self.haptics = haptics
     self.overviewGesture = overviewGesture
     self.overviewGestureFingers = overviewGestureFingers
+    self.gestureLayout = gestureLayout
   }
 
+  public var deskGestures: Bool { gestureLayout == .desk }
+  /// The desk layout splits the vertical axis by direction, so both swipes share four fingers.
+  public var stripSwipesActive: Bool { scrollGestures || deskGestures }
+  public var stripSwipeFingers: Int { deskGestures ? 4 : scrollGestureFingers }
+  public var overviewSwipeFingers: Int { deskGestures ? 4 : overviewGestureFingers }
   /// Swipes that move the strip keep their vertical axis for the workspaces.
-  public var overviewSwipesMoveStrip: Bool { scrollGestures && scrollGestureFingers == overviewGestureFingers }
-  public var overviewGestureActive: Bool { overviewGesture && !overviewSwipesMoveStrip }
+  public var overviewSwipesMoveStrip: Bool {
+    !deskGestures && scrollGestures && scrollGestureFingers == overviewGestureFingers
+  }
+  public var overviewGestureActive: Bool { deskGestures || overviewGesture && !overviewSwipesMoveStrip }
 
   enum CodingKeys: String, CodingKey {
     case focusFollowsMouse = "focus_follows_mouse"
@@ -75,6 +86,7 @@ public struct InputConfig: Codable, Equatable, Sendable {
     case haptics
     case overviewGesture = "overview_gesture"
     case overviewGestureFingers = "overview_gesture_fingers"
+    case gestureLayout = "gesture_layout"
   }
 
   public init(from decoder: Decoder) throws {
@@ -92,6 +104,7 @@ public struct InputConfig: Codable, Equatable, Sendable {
     haptics = try values.decode(.haptics, default: d.haptics)
     overviewGesture = try values.decode(.overviewGesture, default: d.overviewGesture)
     overviewGestureFingers = try values.decode(.overviewGestureFingers, default: d.overviewGestureFingers)
+    gestureLayout = try values.decode(.gestureLayout, default: d.gestureLayout)
   }
 }
 

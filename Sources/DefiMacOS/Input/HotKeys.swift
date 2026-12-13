@@ -55,6 +55,8 @@ public final class HotKeyManager {
   private let scrollGestureSpeed: Double
   private let overviewGestureFingers: Int?
   private let overviewPinch: Bool
+  private let deskGestures: Bool
+  private let haptics: Bool
   private let userInputTracker: UserInputTracker
   private let displayPointerRouter: DisplayPointerRouter?
   private let pointerMotionTracker: PointerMotionTracker
@@ -122,17 +124,20 @@ public final class HotKeyManager {
       accelerator: "mod-a",
       aliases: config.modifierAliases
     ).modifierBits
-    scrollGestureFingers = config.input.scrollGestureFingers
+    deskGestures = config.input.deskGestures
+    haptics = config.input.haptics
+    scrollGestureFingers = config.input.stripSwipeFingers
     scrollGestureSpeed = config.input.scrollGestureSpeed
-    overviewGestureFingers = config.input.overviewGestureActive ? config.input.overviewGestureFingers : nil
+    overviewGestureFingers = config.input.overviewGestureActive ? config.input.overviewSwipeFingers : nil
     overviewPinch = config.overview.pinchZoom
-    let gestureModifierBits = config.scrollGestureModifier == "none" ? 0 : try? Key(
+    // The desk layout's four-finger swipes need no modifier.
+    let gestureModifierBits = deskGestures || config.scrollGestureModifier == "none" ? 0 : try? Key(
       accelerator: "\(config.scrollGestureModifier)-a",
       aliases: config.modifierAliases
     ).modifierBits
     scrollGestureModifierBits = gestureModifierBits ?? 0
     // Two-finger swipes without a modifier would take every app's scrolling.
-    self.scrollGestureHandler = config.input.scrollGestures && gestureModifierBits != nil
+    self.scrollGestureHandler = config.input.stripSwipesActive && gestureModifierBits != nil
       && (scrollGestureModifierBits != 0 || scrollGestureFingers >= 3) ? scrollGestureHandler : nil
     self.userInputTracker = userInputTracker
     self.pointerMotionTracker = pointerMotionTracker
@@ -210,6 +215,8 @@ public final class HotKeyManager {
       scrollGestureSpeed: scrollGestureSpeed,
       overviewGestureFingers: overviewGestureFingers,
       overviewPinch: overviewPinch,
+      deskGestures: deskGestures,
+      haptics: haptics,
       // Off the navigation queue: the Overview follows the fingers while layout work waits.
       deliverOverviewSwipe: overviewSwipeHandler,
       deliverScrollGesture: { action in
@@ -308,6 +315,11 @@ public final class HotKeyManager {
     return { context?.setOverviewModeEnabled($0) }
   }
 
+  /// Whether a native full screen Space shows: a desk swipe up there returns to the strip.
+  public func setNativeFullscreenShown(_ shown: Bool) {
+    context?.setNativeFullscreenShown(shown)
+  }
+
   public func setCheatsheetVisible(_ visible: Bool) {
     context?.setCheatsheetVisible(visible)
   }
@@ -369,6 +381,7 @@ final class InputMonitor: @unchecked Sendable {
   private var lastPointerDeliveryTimestamp: TimeInterval?
   private var capturedModifierReleaseState = CapturedHotKeyModifierReleaseState()
   private var overviewModeEnabled = false
+  private var nativeFullscreenShown = false
   private var cheatsheetVisible = false
   /// Escape cancels the recent windows switcher while it is open.
   private var recentWindowsOpen = false
@@ -389,6 +402,10 @@ final class InputMonitor: @unchecked Sendable {
   private var overviewSlipWatchdog: DispatchWorkItem?
   private let overviewPinch: Bool
   private let deliverOverviewSwipe: @Sendable (OverviewSwipeEvent) -> Void
+  /// `gesture_layout = "desk"`: the vertical axis is the Overview's up and the column's down.
+  private let deskGestures: Bool
+  private var deskCycleSwipe: DeskCycleSwipe?
+  private let haptics: Bool
   private var stripSwipeHeld = false
   /// Main-thread state for filtering single- and two-finger touches before waking this thread.
   private var multiFingerGestureActive = false
@@ -413,6 +430,8 @@ final class InputMonitor: @unchecked Sendable {
     scrollGestureSpeed: Double = 1,
     overviewGestureFingers: Int? = nil,
     overviewPinch: Bool = false,
+    deskGestures: Bool = false,
+    haptics: Bool = true,
     deliverOverviewSwipe: @escaping @Sendable (OverviewSwipeEvent) -> Void = { _ in },
     deliverScrollGesture: @escaping @Sendable (ScrollGestureAction) -> Void = { _ in },
     deliver: @escaping @Sendable (HotKeyInvocation) -> Void,
@@ -438,6 +457,10 @@ final class InputMonitor: @unchecked Sendable {
     overviewSwipe = overviewGestureFingers.map(OverviewSwipe.init(fingers:))
     self.overviewPinch = overviewPinch
     self.deliverOverviewSwipe = deliverOverviewSwipe
+    self.deskGestures = deskGestures
+    self.haptics = haptics
+    deskCycleSwipe = deskGestures && scrollGestureModifierBits != nil
+      ? DeskCycleSwipe(fingers: scrollGestureFingers) : nil
     scrollGestures = ScrollGestureRecognizer(
       modifierIncludesShift: (scrollGestureModifierBits ?? 0) & CGEventFlags.maskShift.rawValue != 0)
     self.userInputTracker = userInputTracker
@@ -578,6 +601,7 @@ final class InputMonitor: @unchecked Sendable {
                 announcedModifierBits: announced)
             }
             self.swipeOverview(event, touches: touches)
+            self.swipeDeskCycle(event, touches: touches)
           }
           CFRunLoopWakeUp(runLoop)
         }
@@ -906,7 +930,12 @@ final class InputMonitor: @unchecked Sendable {
     else { return }
     // The Overview scrolls with the strip's swipe, so one hand moves both.
     if lock.withLock({ overviewModeEnabled }) {
-      if let travel = overviewStripSwipe.update(input, system: SystemTrackpadSettings.shared.swipes(fingers: scrollGestureFingers)) {
+      // In the desk layout a vertical swipe closes the Overview instead of scrolling it.
+      let system = { [deskGestures, scrollGestureFingers] in
+        let swipes = SystemTrackpadSettings.shared.swipes(fingers: scrollGestureFingers)
+        return (horizontal: swipes.horizontal, vertical: swipes.vertical || deskGestures)
+      }
+      if let travel = overviewStripSwipe.update(input, system: system()) {
         deliverOverviewSwipe(.scrolled(dx: travel.dx * scrollGestureSpeed, dy: travel.dy * scrollGestureSpeed))
       }
     }
@@ -914,10 +943,13 @@ final class InputMonitor: @unchecked Sendable {
     if input.phase == 1, input.modifierHeld {
       let system = SystemTrackpadSettings.shared.swipes(fingers: scrollGestureFingers)
       scrollGestures.horizontal = !system.horizontal
-      scrollGestures.vertical = !system.vertical
+      // The desk layout leaves the vertical axis to the Overview and the column.
+      scrollGestures.vertical = !system.vertical && !deskGestures
     }
     // Disabled while the Overview is open: it only ends a strip pan the Overview opened over.
     _ = route(input)
+    // The desk layout shares its fingers: a swipe that picked the sideways axis opens no Overview.
+    if deskGestures, scrollGestures.pan != nil { overviewSwipe?.yield() }
   }
 
   private func swipeOverview(_ event: CGEvent, touches: [(id: Int, position: CGPoint)]) {
@@ -951,10 +983,34 @@ final class InputMonitor: @unchecked Sendable {
       overviewSwipe?.ignore()
       return
     }
+    // A native full screen Space has no Overview over it: the desk swipe up goes back to the strip.
+    if deskGestures, case .began(opening: true) = swipe, lock.withLock({ nativeFullscreenShown }) {
+      overviewSwipe?.ignore()
+      deliver(HotKeyInvocation(command: "activate-window", timestamp: Double(event.timestamp) / 1_000_000_000))
+      return
+    }
     // The Overview hears of the swipe before it opens, so it opens on the fingers.
     deliverOverviewSwipe(swipe)
     if swipe == .began(opening: true) {
       deliver(HotKeyInvocation(command: "toggle-overview", timestamp: Double(event.timestamp) / 1_000_000_000))
+    }
+  }
+
+  /// The desk layout's swipe down: one cycle through the focused column's windows on release.
+  private func swipeDeskCycle(_ event: CGEvent, touches: [(id: Int, position: CGPoint)]) {
+    guard deskCycleSwipe != nil else { return }
+    let open = lock.withLock { overviewModeEnabled }
+    let fingers = scrollGestureFingers
+    guard let step = deskCycleSwipe?.update(touches, time: eventSeconds(event.timestamp), overviewOpen: open,
+      verticalAvailable: !SystemTrackpadSettings.shared.swipes(fingers: fingers).vertical)
+    else { return }
+    switch step {
+    case .armed:
+      guard haptics else { return }
+      DispatchQueue.main.async { MainActor.assumeIsolated { playScrollDetentHaptic(strong: false) } }
+    case .cycled:
+      deliverScrollGesture(.cycleColumnWindows(location: event.location,
+        timestamp: Double(event.timestamp) / 1_000_000_000))
     }
   }
 
@@ -997,6 +1053,7 @@ final class InputMonitor: @unchecked Sendable {
   func setCheatsheetVisible(_ visible: Bool) { lock.withLock { cheatsheetVisible = visible } }
   func setRecentWindowsOpen(_ open: Bool) { lock.withLock { recentWindowsOpen = open } }
   func setOverviewModeEnabled(_ enabled: Bool) { lock.withLock { overviewModeEnabled = enabled } }
+  func setNativeFullscreenShown(_ shown: Bool) { lock.withLock { nativeFullscreenShown = shown } }
 
   private func enqueuePointerMotionIfNeeded(_ invocation: PointerMotionInvocation, rawWindowID: Int64) {
     let (schedulesDelivery, deliveryDelay, deliveryGeneration) = lock.withLock {

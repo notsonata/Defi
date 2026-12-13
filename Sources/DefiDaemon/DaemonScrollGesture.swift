@@ -120,7 +120,32 @@ extension Daemon {
       _ = handle("focus-column \(direction.rawValue)", inputTimestamp: timestamp)
     case .focusWorkspace(let direction, let timestamp):
       _ = handle("focus-workspace \(direction.rawValue)", inputTimestamp: timestamp)
+    case .cycleColumnWindows(let location, let timestamp):
+      cycleColumnWindows(at: location, timestamp: timestamp)
     }
+  }
+
+  /// The desk layout's swipe down: the focused column's next window, wrapping to the first.
+  private func cycleColumnWindows(at location: CGPoint, timestamp: TimeInterval) {
+    guard
+      let monitorID = scrollPanMonitorID(at: location, displays: latestMonitors.map { ($0.id, $0.physicalFrame) })
+        ?? activeMonitorID,
+      let monitor = state.monitors.first(where: { $0.id == monitorID }),
+      let workspace = monitor.workspaces.first(where: { $0.id == monitor.activeWorkspace }),
+      workspace.columns.indices.contains(workspace.focusedColumn)
+    else { return }
+    let column = workspace.columns[workspace.focusedColumn]
+    guard column.windows.count > 1 else { return }
+    activeMonitorID = monitorID
+    let wraps = column.focusedWindow >= column.windows.count - 1
+    _ = handle("focus-window \(wraps ? "first" : "next")", inputTimestamp: timestamp)
+  }
+
+  /// The desk layout's swipe up reads this on the input thread, without a navigation turn.
+  func publishNativeFullscreenToInput() {
+    guard config.input.deskGestures else { return }
+    hotKeys?.setNativeFullscreenShown(
+      !platform.activeNativeFullscreenWindowIDs.subtracting(platform.returnedNativeFullscreenWindowIDs).isEmpty)
   }
 
   /// Another input took over: the windows show where they really are.

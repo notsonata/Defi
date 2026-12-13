@@ -57,6 +57,7 @@ enum SettingsOption: String, CaseIterable, Sendable {
   case scrollGestureModifier
   case scrollGestureSpeed
   case scrollGestureSnap
+  case gestureLayout
   case haptics
   case overviewGesture
   case modKey
@@ -131,6 +132,7 @@ enum SettingsOption: String, CaseIterable, Sendable {
     case .scrollGestures: (.input, "Move the strip with swipes", "input.scroll_gestures trackpad swipe gesture wheel")
     case .scrollGestureFingers: (.input, "Fingers", "input.scroll_gesture_fingers trackpad three four fingers swipe gesture")
     case .scrollGestureModifier: (.input, "Only while holding the modifier", "input.scroll_gesture_modifier trackpad swipe gesture wheel modifier")
+    case .gestureLayout: (.input, "Gesture layout", "input.gesture_layout trackpad desk classic four fingers swipe overview column windows")
     case .scrollGestureSnap: (.input, "Snap to columns", "input.scroll_gesture_snap trackpad swipe free position center")
     case .scrollGestureSpeed: (.input, "Swipe speed", "input.scroll_gesture_speed trackpad swipe gesture faster slower")
     case .haptics: (.input, "Haptic feedback", "input.haptics trackpad tap vibration force touch swipe drag resize limit")
