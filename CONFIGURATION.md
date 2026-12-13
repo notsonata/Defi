@@ -103,7 +103,9 @@ left and right outer gaps, plus the space between two windows. Fractions that
 add up to `1` fill the monitor exactly. When an app keeps a size a few points
 off, such as a terminal sized to whole characters, a neighboring column absorbs
 the difference. Widths you set by resizing a window stay in points and scale
-with the monitor.
+with the monitor. A resize that reaches the full usable width, by dragging or
+from another tool, maximizes the column instead: the window keeps the outer
+gap on both sides, and `maximize-column` restores the width it had before.
 
 Reserved values are extra insets, not bar heights. See the
 [SketchyBar integration](contrib/sketchybar/README.md) to compute them.

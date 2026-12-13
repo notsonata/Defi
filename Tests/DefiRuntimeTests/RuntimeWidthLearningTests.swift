@@ -213,6 +213,53 @@ struct RuntimeWidthLearningTests {
     #expect(state.monitors[0].workspaces[0].columns[0].preMaximizedWidth == nil)
   }
 
+  private func gapsEightState(width: ColumnWidth) throws -> (RuntimeState, WindowID) {
+    var (state, id) = try singleWindowState(width: width)
+    // gaps = 8: the strip is 992 wide and a maximized window 984.
+    state.layout = LayoutSettings()
+    return (state, id)
+  }
+
+  @Test(arguments: [
+    (1_000.0, ColumnWidth.fraction(1), ColumnWidth?.some(.fraction(0.5)), 984.0),
+    (983, .fraction(1), .fraction(0.5), 984),
+    (981, .pixels(989), nil, 981),
+  ] as [(Double, ColumnWidth, ColumnWidth?, Double)])
+  func `Mouse resize to the full width maximizes inside the outer gaps`(
+    released: Double, learned: ColumnWidth, preMaximized: ColumnWidth?, targetWidth: Double
+  ) throws {
+    var (state, id) = try gapsEightState(width: .fraction(0.5))
+    #expect(learnTiledWindowWidth(
+      id, actualFrame: Rect(x: 0, y: 8, width: released, height: 684), state: &state, viewports: vp))
+    #expect(state.monitors[0].workspaces[0].columns[0].width == learned)
+    #expect(state.monitors[0].workspaces[0].columns[0].preMaximizedWidth == preMaximized)
+    #expect(targets(state)[id]?.width == targetWidth)
+    guard preMaximized != nil else { return }
+    try reduce(.maximizeColumn, on: monitorID, state: &state, viewports: vp)
+    #expect(state.monitors[0].workspaces[0].columns[0].width == .fraction(0.5))
+  }
+
+  @Test
+  func `A maximized window dragged to the full width keeps the width maximize restores`() throws {
+    var (state, id) = try gapsEightState(width: .fraction(0.5))
+    try reduce(.maximizeColumn, on: monitorID, state: &state, viewports: vp)
+    #expect(learnTiledWindowWidth(
+      id, actualFrame: Rect(x: 0, y: 8, width: 1_000, height: 684), state: &state, viewports: vp))
+    #expect(state.monitors[0].workspaces[0].columns[0].width == .fraction(1))
+    #expect(state.monitors[0].workspaces[0].columns[0].preMaximizedWidth == .fraction(0.5))
+  }
+
+  @Test
+  func `A window held at the full width maximizes instead of learning a minimum`() throws {
+    var (state, id) = try gapsEightState(width: .fraction(0.5))
+    #expect(learnTiledWindowWidthConstraint(
+      id, actualFrame: Rect(x: 0, y: 8, width: 1_000, height: 684), state: &state, viewports: vp))
+    #expect(state.monitors[0].workspaces[0].columns[0].width == .fraction(1))
+    #expect(state.monitors[0].workspaces[0].columns[0].preMaximizedWidth == .fraction(0.5))
+    #expect(state.windows[id]?.minimumTiledWidth == nil)
+    #expect(targets(state)[id]?.width == 984)
+  }
+
   private func singleWindowState(
     minimum: Double? = nil, maximum: Double? = nil, width: ColumnWidth = .fraction(0.5)
   ) throws -> (RuntimeState, WindowID) {
