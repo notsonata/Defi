@@ -39,6 +39,7 @@ enum SettingsOption: String, CaseIterable, Sendable {
   case centerLoneColumn
   case newColumns
   case rememberAppWidths
+  case floatNewWindows
   case widthPresets
   case heightPresets
   case displayLayouts
@@ -51,6 +52,7 @@ enum SettingsOption: String, CaseIterable, Sendable {
   case modSymbol
   case focusFollowsPointer
   case pointerFollowsFocus
+  case greenButtonMaximizes
   case pointerFocusScroll
   case pointerFocusDelay
   case scrollGestures
@@ -58,6 +60,8 @@ enum SettingsOption: String, CaseIterable, Sendable {
   case scrollGestureModifier
   case scrollGestureSpeed
   case scrollGestureSnap
+  case gestureLayout
+  case swipeRelease
   case haptics
   case overviewGesture
   case modKey
@@ -108,6 +112,7 @@ enum SettingsOption: String, CaseIterable, Sendable {
     case .centerLoneColumn: (.layout, "Center a lone column", "layout.always_center_single_column single only one column middle")
     case .newColumns: (.layout, "New columns", "layout.default_column_display tabbed tabs normal stacked column display")
     case .rememberAppWidths: (.layout, "Remember widths per app", "layout.remember_app_widths app width memory resize")
+    case .floatNewWindows: (.layout, "Float new windows", "layout.float_new_windows floating open tile green button")
     case .widthPresets: (.layout, "Width presets", "layout.preset_column_widths cycle width preset add remove")
     case .heightPresets: (
       .layout, "Height presets", "layout.preset_window_heights switch stacked window height preset add remove"
@@ -128,12 +133,15 @@ enum SettingsOption: String, CaseIterable, Sendable {
     case .modSymbol: (.keyboard, "Show mod as ✧", "mod hyper symbol shortcut display")
     case .focusFollowsPointer: (.input, "Focus follows pointer", "input.focus_follows_mouse mouse")
     case .pointerFollowsFocus: (.input, "Move pointer to keyboard focus", "input.mouse_follows_focus mouse")
+    case .greenButtonMaximizes: (.input, "Green button tiles windows", "input.green_button_maximizes zoom maximize full width float tile traffic light")
     case .pointerFocusScroll: (.input, "Maximum pointer-focus scroll", "input.focus_follows_mouse_max_scroll_amount mouse")
     case .pointerFocusDelay: (.input, "Pointer-focus delay", "input.focus_follows_mouse_delay_ms mouse")
     case .scrollGestures: (.input, "Move the strip with swipes", "input.scroll_gestures trackpad swipe gesture wheel")
     case .scrollGestureFingers: (.input, "Fingers", "input.scroll_gesture_fingers trackpad three four fingers swipe gesture")
     case .scrollGestureModifier: (.input, "Only while holding the modifier", "input.scroll_gesture_modifier trackpad swipe gesture wheel modifier")
+    case .gestureLayout: (.input, "Gesture layout", "input.gesture_layout trackpad desk classic four fingers swipe overview column windows")
     case .scrollGestureSnap: (.input, "Snap to columns", "input.scroll_gesture_snap trackpad swipe free position center")
+    case .swipeRelease: (.input, "Swipe release", "input.swipe_release trackpad swipe release direction flick nearest commit")
     case .scrollGestureSpeed: (.input, "Swipe speed", "input.scroll_gesture_speed trackpad swipe gesture faster slower")
     case .haptics: (.input, "Haptic feedback", "input.haptics trackpad tap vibration force touch swipe drag resize limit")
     case .overviewGesture: (.input, "Overview swipe", "input.overview_gesture input.overview_gesture_fingers trackpad swipe gesture three four fingers mission control")

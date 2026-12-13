@@ -121,6 +121,7 @@ final class Daemon {
   var pointerResumeTask: Task<Void, Never>?
   @MainActor var overviewInputMode: @Sendable (Bool) -> Void = { _ in }
   var hotKeys: HotKeyManager?
+  var greenButton: GreenButtonMonitor?
   var overviewState = OverviewPresentationState()
   @MainActor var overviewController: OverviewController?
   var cheatsheetState = CheatsheetState()
@@ -395,6 +396,7 @@ final class Daemon {
     }
 
     installHotKeys()
+    installGreenButton()
 
     synchronizeDesktop(
       forceFullWindowRefresh: true,

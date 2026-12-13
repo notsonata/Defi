@@ -123,6 +123,11 @@ public func learnTiledWindowWidth(
     allowsMaximized: true
   ) else { return false }
   state.windows[windowID]?.tiledSizeAcceptance = nil
+  if maximizeFullWidthResize(learned, state: &state, viewports: viewports) {
+    synchronizeScrollOffsets(state: &state, viewports: viewports)
+    state.rememberAppWidth(of: windowID)
+    return true
+  }
   state.monitors[learned.monitorIndex].workspaces[learned.workspaceIndex]
     .columns[learned.columnIndex].width = .pixels(learned.width)
   // A dragged edge ends the maximize: the user chose this width.
@@ -213,6 +218,14 @@ public func learnTiledWindowWidthConstraint(
     viewports: viewports,
     allowsMaximized: false
   ) else { return false }
+  // A window held at the full width is maximized, not bound: a minimum that wide would
+  // push its column past the outer gaps.
+  if learned.width > learned.requestedWidth + 0.5,
+    maximizeFullWidthResize(learned, state: &state, viewports: viewports)
+  {
+    synchronizeScrollOffsets(state: &state, viewports: viewports)
+    return true
+  }
   // Bounds are the window's own width; the layout adds its column's gaps.
   let width = actualFrame.width
   if learned.width > learned.requestedWidth + 0.5,
@@ -237,6 +250,33 @@ public func learnTiledWindowWidthConstraint(
     return false
   }
   synchronizeScrollOffsets(state: &state, viewports: viewports)
+  return true
+}
+
+/// How far short of the strip width a resized column may stay and still count as full width.
+private let fullWidthResizeTolerance = 2.0
+
+/// A native resize that leaves an unpinned column at least as wide as the strip becomes a
+/// maximize, so the window keeps the outer gap on both sides and `maximize-column`
+/// restores the width it had before.
+private func maximizeFullWidthResize(
+  _ learned: (
+    monitorIndex: Int, workspaceIndex: Int, columnIndex: Int,
+    requestedWidth: Double, width: Double, targetX: Double
+  ),
+  state: inout RuntimeState,
+  viewports: [MonitorID: Rect]
+) -> Bool {
+  guard let viewport = viewports[state.monitors[learned.monitorIndex].id] else { return false }
+  let stripWidth = stripViewport(viewport, settings: state.layout).width
+  let column = state.monitors[learned.monitorIndex].workspaces[learned.workspaceIndex]
+    .columns[learned.columnIndex]
+  guard column.pin == nil, learned.width >= stripWidth - fullWidthResizeTolerance else { return false }
+  let preMaximizedWidth = column.preMaximizedWidth ?? (column.width == .fraction(1) ? nil : column.width)
+  state.monitors[learned.monitorIndex].workspaces[learned.workspaceIndex]
+    .columns[learned.columnIndex].width = .fraction(1)
+  state.monitors[learned.monitorIndex].workspaces[learned.workspaceIndex]
+    .columns[learned.columnIndex].preMaximizedWidth = preMaximizedWidth
   return true
 }
 

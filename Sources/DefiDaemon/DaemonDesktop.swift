@@ -38,6 +38,7 @@ extension Daemon {
   ) {
     guard !restorationInFlight, !shouldShutdown else { return }
     defer { persistAppWidths() }
+    defer { publishGreenButtonTargets() }
     let layoutStartedAt = ProcessInfo.processInfo.systemUptime
     var assignments: [FrameAssignment] = []
     var ribbonFrames: [FrameAssignment] = []

@@ -84,6 +84,7 @@ outer_left_gap = 8
 reserved_top = 0
 reserved_bottom = 0
 remember_app_widths = false
+float_new_windows = false
 ```
 
 | Setting | Default | Values | Description |
@@ -99,13 +100,16 @@ remember_app_widths = false
 | `reserved_top` | `0` | `0` to `512` | Extra top inset below the macOS menu bar, for a status bar such as SketchyBar. |
 | `reserved_bottom` | `0` | `0` to `512` | Extra bottom inset. |
 | `remember_app_widths` | `false` | boolean | Opens an app's new columns at the width you last chose for it. See [Remembered app widths](#remembered-app-widths). |
+| `float_new_windows` | `false` | boolean | Opens every new window Defi would tile as a floating window, at the size and place its app gave it. See [Floating new windows](#floating-new-windows). |
 
 Widths are fractions of the monitor's usable width: the monitor width minus the
 left and right outer gaps, plus the space between two windows. Fractions that
 add up to `1` fill the monitor exactly. When an app keeps a size a few points
 off, such as a terminal sized to whole characters, a neighboring column absorbs
 the difference. Widths you set by resizing a window stay in points and scale
-with the monitor.
+with the monitor. A resize that reaches the full usable width, by dragging or
+from another tool, maximizes the column instead: the window keeps the outer
+gap on both sides, and `maximize-column` restores the width it had before.
 
 Reserved values are extra insets, not bar heights. See the
 [SketchyBar integration](contrib/sketchybar/README.md) to compute them.
@@ -123,6 +127,15 @@ A new column takes the rule's `initial_column_width` first, then the recorded
 width, then `default_column_width`. The widths are kept in
 `~/Library/Application Support/Defi/app-widths.json`, written a moment after
 each change and read at startup. A missing or unreadable file starts empty.
+
+### Floating new windows
+
+With `float_new_windows = true`, a window that opens while Defi runs floats
+where its app put it instead of joining the strip. Windows already on the strip
+stay tiled, and so do windows Defi finds when it starts or that come back from
+minimize or hide. A rule with `window = "force-tiled"` still tiles its windows.
+`toggle-floating` tiles a floating window after the focused column, and so does
+the green button with `[input] green_button_maximizes = true`.
 
 ### Per-display column widths
 
@@ -868,9 +881,12 @@ scroll_gestures = false
 scroll_gesture_fingers = 2
 scroll_gesture_speed = 1.0
 scroll_gesture_snap = true
+swipe_release = "nearest"
 haptics = true
 overview_gesture = false
 overview_gesture_fingers = 4
+green_button_maximizes = false
+gesture_layout = "classic"
 ```
 
 | Setting | Default | Values | Description |
@@ -883,14 +899,34 @@ overview_gesture_fingers = 4
 | `scroll_gesture_modifier` | `mod` | modifiers like `mod`, or `"none"` | Modifier held to start a swipe. `"none"` needs three or four fingers and turns the mouse wheel off. |
 | `scroll_gesture_fingers` | `2` | `2`, `3`, `4` | Fingers that swipe the strip. Two-finger swipes are scrolls, so they need the modifier. |
 | `scroll_gesture_snap` | `true` | boolean | Settles a sideways swipe on a column. `false` leaves the strip where the swipe stops. |
+| `swipe_release` | `"nearest"` | `"nearest"`, `"direction"` | How a swipe picks where to settle. `"direction"` follows the way your fingers were moving when you let go; see [Scroll gestures](#scroll-gestures). |
 | `scroll_gesture_speed` | `1.0` | `0.25` to `4` | Multiplies how far a swipe moves the strip and the workspaces. |
 | `haptics` | `true` | boolean | Taps a Force Touch trackpad as a swipe or a dragged window reaches another column or workspace, or a resized window its width limit. |
 | `overview_gesture` | `false` | boolean | Opens the Overview with a swipe up and closes it with one down. Needs Mission Control's swipe elsewhere; see [Overview gesture](#overview-gesture). |
 | `overview_gesture_fingers` | `4` | `3`, `4` | Fingers that swipe the Overview open and closed. |
+| `green_button_maximizes` | `false` | boolean | Gives the green title bar button of managed windows to Defi. See [Green button](#green-button). |
+| `gesture_layout` | `"classic"` | `"classic"`, `"desk"` | `"desk"` puts every swipe on four fingers: sideways for the strip, up for the Overview, down for the column's next window. See [Desk gesture layout](#desk-gesture-layout). |
 
 Pointer-driven focus never moves the pointer, and CLI commands and native app
 focus changes never do either, so the two options can run together without
 feedback loops.
+
+### Green button
+
+With `green_button_maximizes = true`, a click on the green button of a managed
+window does this:
+
+| Click | Floating window | Tiled window |
+| --- | --- | --- |
+| Green | Tiles it, as `toggle-floating` does. | Toggles full width, as `maximize-column` does. |
+| Option-green | Left to macOS. | Floats it again, as `toggle-floating` does. |
+| Command-green | macOS native full screen. | macOS native full screen. |
+
+Dialogs, sheets, automatically floated windows, and windows in native full
+screen keep the macOS button. Fn-F stays the macOS full screen toggle. Defi
+checks the window again when the click arrives and does nothing if its tiling
+changed in between. Only clicks in a window's title bar corner are read through
+Accessibility, with a 50 ms limit, so other clicks never wait.
 
 ### Scroll gestures
 
@@ -902,6 +938,16 @@ starts with the modifier held works on the display under the pointer:
   `center_focused_column` would place it. When several columns are fully in view
   there, the one furthest in the swipe's direction takes focus, even if the strip
   springs back. A flick reaches the next column at most.
+- With **`swipe_release = "direction"`**, the way your fingers were moving when
+  you let go decides instead, for snapping sideways swipes and for workspaces.
+  Moving the swipe's way at 300 points a second or more, once the swipe has
+  covered a tenth of a column or workspace, goes to the next one; moving back
+  returns to where the swipe started, however far it went. Fingers that were
+  nearly still fall back to the nearest column or workspace. A swipe still goes
+  one step at most, and stays put at the first or last one. The haptic tap
+  marks the tenth of a step where a moving release would commit. A
+  single-step swipe in a native full screen Space uses the same rule with its
+  own firmer thresholds, 15% and 450 points a second, whichever value you set.
 - **Vertically**, the workspaces follow your fingers, one above or below at most.
   On release, the switch completes or springs back, depending on where the flick
   would stop.
@@ -984,7 +1030,33 @@ settings again for each swipe, so no restart is needed.
 When `scroll_gestures = true` and `scroll_gesture_fingers` equals
 `overview_gesture_fingers`, those swipes up and down switch workspaces, and the
 Overview swipe does nothing until one of them uses another number of fingers.
-Neither setting is rejected, so changing one never invalidates the other.
+Neither setting is rejected, so changing one never invalidates the other. The
+[desk gesture layout](#desk-gesture-layout) is the exception: it shares four
+fingers between both on purpose.
+
+### Desk gesture layout
+
+`gesture_layout = "desk"` sets up the four-finger swipes in one step, whatever
+`overview_gesture`, `overview_gesture_fingers` and `scroll_gestures` say. They
+need no modifier:
+
+- **Left or right** moves the strip, as [Scroll gestures](#scroll-gestures)
+  describes, with `scroll_gesture_speed`, `scroll_gesture_snap` and `haptics`.
+- **Up** opens the Overview, as the [Overview gesture](#overview-gesture) does.
+  In a native full screen Space, it goes back to the strip instead, at the
+  window's place in its column, as `activate-window` does there.
+- **Down** focuses the next window of the focused column, back to the first
+  after the last. It happens once, when you lift your fingers past about a
+  fifteenth of the trackpad's width; a tap marks that point. A column with one
+  window does nothing. While the Overview is open, down closes it instead.
+
+The first 16 points of a swipe pick its axis, and a vertical swipe then goes up
+or down by its direction. Workspaces have no four-finger swipe in this layout:
+the Overview and the workspace keys reach them. Two-finger scrolls and the
+mouse wheel keep what `scroll_gestures`, `scroll_gesture_fingers` and
+`scroll_gesture_modifier` give them in the classic layout. macOS's own
+four-finger swipes in System Settings › Trackpad › More Gestures still win:
+Settings shows a button to change them while they do.
 
 ## Mouse reordering
 
@@ -1476,6 +1548,7 @@ gaps = 8
 reserved_top = 0
 reserved_bottom = 0
 remember_app_widths = false
+float_new_windows = false
 
 [input]
 focus_follows_mouse = false
@@ -1486,9 +1559,12 @@ scroll_gestures = false
 scroll_gesture_fingers = 2
 scroll_gesture_speed = 1.0
 scroll_gesture_snap = true
+swipe_release = "nearest"
 haptics = true
 overview_gesture = false
 overview_gesture_fingers = 4
+green_button_maximizes = false
+gesture_layout = "classic"
 
 [menu_bar]
 enabled = true
