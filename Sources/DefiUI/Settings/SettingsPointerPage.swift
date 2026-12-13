@@ -47,7 +47,7 @@ struct PointerSettingsView: View {
         SettingsPointerDemoView(demo: gestureDemo, input: input)
         ScrollGestureSettings(model: model, request: request)
           .onHover { if $0 { gestureDemo = .swipe } }
-        if input.scrollGestures || request.reveals(.scrollGestureSpeed, .scrollGestureSnap) {
+        if input.scrollGestures || request.reveals(.scrollGestureSpeed, .scrollGestureSnap, .swipeEntersFullscreen) {
           SettingsNumberRow(
             title: SettingsOption.scrollGestureSpeed.title,
             value: input.scrollGestureSpeed * 100,
@@ -63,6 +63,13 @@ struct PointerSettingsView: View {
           }
             .settingsSearchTarget(.scrollGestureSnap)
             .onHover { if $0 { gestureDemo = .swipe } }
+          Toggle(isOn: boolBinding(
+            model, table: "input", key: "swipe_enters_fullscreen", value: input.swipeEntersFullscreen
+          )) {
+            SettingsInfoLabel(SettingsOption.swipeEntersFullscreen.title,
+              "Slowing a swipe to a stop on a full screen window's placeholder opens its Space. A quick flick past it does not.")
+          }
+            .settingsSearchTarget(.swipeEntersFullscreen)
         }
         Toggle(isOn: boolBinding(model, table: "input", key: "haptics", value: input.haptics)) {
           SettingsInfoLabel(SettingsOption.haptics.title,

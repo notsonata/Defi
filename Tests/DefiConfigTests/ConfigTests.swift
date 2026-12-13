@@ -498,5 +498,11 @@ struct ConfigTests {
     }
     _ = try Config.decode(Data("[layout]\n[[rules]]\napp_id = \"a\"\nwindow = \"force-tiled\"\n".utf8), removedKeys: removed)
   }
-}
 
+  @Test
+  func `Swiping into full screen decodes, off by default`() throws {
+    #expect(Config().input.swipeEntersFullscreen == false)
+    let config = try Config.decode(Data("[input]\nswipe_enters_fullscreen = true\n".utf8))
+    #expect(config.input.swipeEntersFullscreen)
+  }
+}

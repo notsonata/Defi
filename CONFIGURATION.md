@@ -852,6 +852,7 @@ scroll_gestures = false
 scroll_gesture_fingers = 2
 scroll_gesture_speed = 1.0
 scroll_gesture_snap = true
+swipe_enters_fullscreen = false
 haptics = true
 overview_gesture = false
 overview_gesture_fingers = 4
@@ -867,6 +868,7 @@ overview_gesture_fingers = 4
 | `scroll_gesture_modifier` | `mod` | modifiers like `mod`, or `"none"` | Modifier held to start a swipe. `"none"` needs three or four fingers and turns the mouse wheel off. |
 | `scroll_gesture_fingers` | `2` | `2`, `3`, `4` | Fingers that swipe the strip. Two-finger swipes are scrolls, so they need the modifier. |
 | `scroll_gesture_snap` | `true` | boolean | Settles a sideways swipe on a column. `false` leaves the strip where the swipe stops. |
+| `swipe_enters_fullscreen` | `false` | boolean | Opens the Space of a native full screen window when a sideways swipe slows to settle on its placeholder. |
 | `scroll_gesture_speed` | `1.0` | `0.25` to `4` | Multiplies how far a swipe moves the strip and the workspaces. |
 | `haptics` | `true` | boolean | Taps a Force Touch trackpad as a swipe or a dragged window reaches another column or workspace, or a resized window its width limit. |
 | `overview_gesture` | `false` | boolean | Opens the Overview with a swipe up and closes it with one down. Needs Mission Control's swipe elsewhere; see [Overview gesture](#overview-gesture). |
@@ -894,6 +896,12 @@ starts with the modifier held works on the display under the pointer:
 - On a Force Touch trackpad, a light tap marks each column, or workspace, the
   swipe would land on if you let go there. A fast flick taps once. `haptics = false`
   turns the taps off.
+- With `swipe_enters_fullscreen = true`, a sideways swipe that moves the
+  selection onto a native full screen window's placeholder, with your fingers
+  slowed below 300 points per second as you let go, opens that window's Space
+  as `activate-window` would. A faster flick only selects the placeholder, and
+  a swipe that ends on the placeholder it started on opens nothing. Keyboard
+  focus commands still only select placeholders.
 - In the **Overview**, a three- or four-finger swipe scrolls the Overview,
   modifier or not: the same travel moves it as many columns and workspaces as
   it moves the strip. Two-finger scrolling works there too, or moves the
@@ -1469,6 +1477,7 @@ scroll_gestures = false
 scroll_gesture_fingers = 2
 scroll_gesture_speed = 1.0
 scroll_gesture_snap = true
+swipe_enters_fullscreen = false
 haptics = true
 overview_gesture = false
 overview_gesture_fingers = 4

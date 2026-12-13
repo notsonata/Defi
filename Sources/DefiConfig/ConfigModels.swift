@@ -22,6 +22,8 @@ public struct InputConfig: Codable, Equatable, Sendable {
   public var scrollGestureSpeed: Double
   /// Whether a released swipe rests on a column as a key press would place it.
   public var scrollGestureSnap: Bool
+  /// A sideways swipe that slows to settle on a native fullscreen placeholder enters its Space.
+  public var swipeEntersFullscreen: Bool
   /// Light trackpad taps as a swipe or a dragged window crosses a column.
   public var haptics: Bool
   /// Swiping up opens the Overview and down closes it, as Niri's four-finger swipe.
@@ -39,6 +41,7 @@ public struct InputConfig: Codable, Equatable, Sendable {
     scrollGestureFingers: Int = 2,
     scrollGestureSpeed: Double = 1,
     scrollGestureSnap: Bool = true,
+    swipeEntersFullscreen: Bool = false,
     haptics: Bool = true,
     overviewGesture: Bool = false,
     overviewGestureFingers: Int = 4
@@ -52,6 +55,7 @@ public struct InputConfig: Codable, Equatable, Sendable {
     self.scrollGestureFingers = scrollGestureFingers
     self.scrollGestureSpeed = scrollGestureSpeed
     self.scrollGestureSnap = scrollGestureSnap
+    self.swipeEntersFullscreen = swipeEntersFullscreen
     self.haptics = haptics
     self.overviewGesture = overviewGesture
     self.overviewGestureFingers = overviewGestureFingers
@@ -72,6 +76,7 @@ public struct InputConfig: Codable, Equatable, Sendable {
     case scrollGestureFingers = "scroll_gesture_fingers"
     case scrollGestureSpeed = "scroll_gesture_speed"
     case scrollGestureSnap = "scroll_gesture_snap"
+    case swipeEntersFullscreen = "swipe_enters_fullscreen"
     case haptics
     case overviewGesture = "overview_gesture"
     case overviewGestureFingers = "overview_gesture_fingers"
@@ -89,6 +94,7 @@ public struct InputConfig: Codable, Equatable, Sendable {
     scrollGestureFingers = try values.decode(.scrollGestureFingers, default: d.scrollGestureFingers)
     scrollGestureSpeed = try values.decode(.scrollGestureSpeed, default: d.scrollGestureSpeed)
     scrollGestureSnap = try values.decode(.scrollGestureSnap, default: d.scrollGestureSnap)
+    swipeEntersFullscreen = try values.decode(.swipeEntersFullscreen, default: d.swipeEntersFullscreen)
     haptics = try values.decode(.haptics, default: d.haptics)
     overviewGesture = try values.decode(.overviewGesture, default: d.overviewGesture)
     overviewGestureFingers = try values.decode(.overviewGestureFingers, default: d.overviewGestureFingers)
