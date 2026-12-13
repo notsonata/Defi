@@ -466,6 +466,16 @@ extension Daemon {
     }
     persistTopology()
     updateMenuBar()
+    if let selected = state.selectedWindowID(on: pan.monitorID),
+      swipeSettleEntersFullscreen(
+        enabled: config.input.deskGestures,
+        selected: selected,
+        previouslySelected: previouslySelectedWindowID,
+        placeholders: state.nativeFullscreenWindowIDs,
+        releaseSpeed: velocity * pan.scale)
+    {
+      _ = handle("activate-window", inputTimestamp: timestamp, placeholderWindowID: selected)
+    }
   }
 
   /// The released content glides from where it is drawn to the layout's resting place.

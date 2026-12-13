@@ -1057,6 +1057,12 @@ need no modifier:
 
 - **Left or right** moves the strip, as [Scroll gestures](#scroll-gestures)
   describes, with `scroll_gesture_speed`, `scroll_gesture_snap` and `haptics`.
+  When the swipe moves the selection onto a native full screen window's
+  placeholder and your fingers have slowed below 300 points per second as you
+  let go, it opens that window's Space as `activate-window` does. A faster
+  flick only selects the placeholder, and a swipe that ends on the placeholder
+  it started on opens nothing. Keyboard focus commands still only select
+  placeholders.
 - **Up** opens the Overview, as the [Overview gesture](#overview-gesture) does.
   In a native full screen Space, it goes back to the strip instead, at the
   window's place in its column, as `activate-window` does there.
