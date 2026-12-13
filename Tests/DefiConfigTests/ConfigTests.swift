@@ -513,6 +513,13 @@ struct ConfigTests {
   }
 
   @Test
+  func `Grouping windows by app decodes, off by default`() throws {
+    #expect(Config().layout.groupWindowsByApp == false)
+    let config = try Config.decode(Data("[layout]\ngroup_windows_by_app = true\n".utf8))
+    #expect(config.layout.groupWindowsByApp)
+  }
+
+  @Test
   func `Remembered app widths decode, off by default`() throws {
     #expect(Config().layout.rememberAppWidths == false)
     let config = try Config.decode(Data("[layout]\nremember_app_widths = true\n".utf8))

@@ -298,6 +298,8 @@ public struct LayoutConfig: Codable, Equatable, Sendable {
   public var outerLeftGap: Double?
   public var reservedTop: Double
   public var reservedBottom: Double
+  /// A new tiled window joins a column of its app on its workspace as a tab.
+  public var groupWindowsByApp: Bool
   /// A new column takes the width last chosen for its app, after `initial_column_width`.
   public var rememberAppWidths: Bool
   /// New windows that would tile open floating instead; `force-tiled` rules still tile.
@@ -319,6 +321,7 @@ public struct LayoutConfig: Codable, Equatable, Sendable {
     outerLeftGap: Double? = nil,
     reservedTop: Double = 0,
     reservedBottom: Double = 0,
+    groupWindowsByApp: Bool = false,
     rememberAppWidths: Bool = false,
     floatNewWindows: Bool = false,
     monitors: [String: MonitorLayoutConfig] = [:]
@@ -336,6 +339,7 @@ public struct LayoutConfig: Codable, Equatable, Sendable {
     self.outerLeftGap = outerLeftGap
     self.reservedTop = reservedTop
     self.reservedBottom = reservedBottom
+    self.groupWindowsByApp = groupWindowsByApp
     self.rememberAppWidths = rememberAppWidths
     self.floatNewWindows = floatNewWindows
     self.monitors = monitors
@@ -355,6 +359,7 @@ public struct LayoutConfig: Codable, Equatable, Sendable {
     case outerLeftGap = "outer_left_gap"
     case reservedTop = "reserved_top"
     case reservedBottom = "reserved_bottom"
+    case groupWindowsByApp = "group_windows_by_app"
     case rememberAppWidths = "remember_app_widths"
     case floatNewWindows = "float_new_windows"
     case monitors
@@ -383,6 +388,7 @@ public struct LayoutConfig: Codable, Equatable, Sendable {
     outerLeftGap = try values.decodeIfPresent(Double.self, forKey: .outerLeftGap)
     reservedTop = try values.decode(.reservedTop, default: d.reservedTop)
     reservedBottom = try values.decode(.reservedBottom, default: d.reservedBottom)
+    groupWindowsByApp = try values.decode(.groupWindowsByApp, default: d.groupWindowsByApp)
     rememberAppWidths = try values.decode(.rememberAppWidths, default: d.rememberAppWidths)
     floatNewWindows = try values.decode(.floatNewWindows, default: d.floatNewWindows)
     monitors = try values.decode(.monitors, default: d.monitors)

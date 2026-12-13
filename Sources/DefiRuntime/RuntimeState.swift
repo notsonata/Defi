@@ -87,6 +87,7 @@ public struct RuntimeState: Equatable, Sendable {
   public var latestWindowID: WindowID?
   /// The scratchpad's windows, shown as floating windows or parked in `Workspace.scratchpadWindows`.
   public var scratchpadWindowIDs: [WindowID] = []
+  public var groupsWindowsByApp: Bool
   public var remembersAppWidths: Bool
   /// Column widths the user last chose, by lowercased bundle ID.
   public var appWidths: [String: ColumnWidth] = [:]
@@ -113,6 +114,7 @@ public struct RuntimeState: Equatable, Sendable {
     self.pendingNativeFullscreenWidthResetWindowIDs = []
     self.suspendedTiledPlacements = [:]
     self.reservedEdgesByMonitor = [:]
+    self.groupsWindowsByApp = config.layout.groupWindowsByApp
     self.remembersAppWidths = config.layout.rememberAppWidths
   }
 
@@ -186,6 +188,7 @@ public struct RuntimeState: Equatable, Sendable {
     layout = LayoutSettings(config: config)
     monitorLayouts = config.layout.monitors
     windowRules = config.rules
+    groupsWindowsByApp = config.layout.groupWindowsByApp
     remembersAppWidths = config.layout.rememberAppWidths
     workspaceNames = nextWorkspaceNames
     defaultWorkspace = config.workspaces.defaultName.map(WorkspaceID.init(rawValue:))
