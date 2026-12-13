@@ -141,6 +141,7 @@ public func learnTiledWindowWidth(
         workspace.columns, viewport: viewport, windowsByID: state.windows, settings: state.layout)
   }
   synchronizeScrollOffsets(state: &state, viewports: viewports)
+  state.rememberAppWidth(of: windowID)
   return true
 }
 

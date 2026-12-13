@@ -273,6 +273,8 @@ public struct LayoutConfig: Codable, Equatable, Sendable {
   public var outerLeftGap: Double?
   public var reservedTop: Double
   public var reservedBottom: Double
+  /// A new column takes the width last chosen for its app, after `initial_column_width`.
+  public var rememberAppWidths: Bool
   /// Overrides keyed by display name, matched case-insensitively like `rules.monitor`.
   public var monitors: [String: MonitorLayoutConfig]
 
@@ -290,6 +292,7 @@ public struct LayoutConfig: Codable, Equatable, Sendable {
     outerLeftGap: Double? = nil,
     reservedTop: Double = 0,
     reservedBottom: Double = 0,
+    rememberAppWidths: Bool = false,
     monitors: [String: MonitorLayoutConfig] = [:]
   ) {
     self.defaultColumnWidth = defaultColumnWidth
@@ -305,6 +308,7 @@ public struct LayoutConfig: Codable, Equatable, Sendable {
     self.outerLeftGap = outerLeftGap
     self.reservedTop = reservedTop
     self.reservedBottom = reservedBottom
+    self.rememberAppWidths = rememberAppWidths
     self.monitors = monitors
   }
 
@@ -322,6 +326,7 @@ public struct LayoutConfig: Codable, Equatable, Sendable {
     case outerLeftGap = "outer_left_gap"
     case reservedTop = "reserved_top"
     case reservedBottom = "reserved_bottom"
+    case rememberAppWidths = "remember_app_widths"
     case monitors
   }
 
@@ -348,6 +353,7 @@ public struct LayoutConfig: Codable, Equatable, Sendable {
     outerLeftGap = try values.decodeIfPresent(Double.self, forKey: .outerLeftGap)
     reservedTop = try values.decode(.reservedTop, default: d.reservedTop)
     reservedBottom = try values.decode(.reservedBottom, default: d.reservedBottom)
+    rememberAppWidths = try values.decode(.rememberAppWidths, default: d.rememberAppWidths)
     monitors = try values.decode(.monitors, default: d.monitors)
   }
 }

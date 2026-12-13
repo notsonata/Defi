@@ -37,6 +37,7 @@ extension Daemon {
     source: String = "layout"
   ) {
     guard !restorationInFlight, !shouldShutdown else { return }
+    defer { persistAppWidths() }
     let layoutStartedAt = ProcessInfo.processInfo.systemUptime
     var assignments: [FrameAssignment] = []
     var ribbonFrames: [FrameAssignment] = []

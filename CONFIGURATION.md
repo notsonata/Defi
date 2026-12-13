@@ -83,6 +83,7 @@ outer_bottom_gap = 8
 outer_left_gap = 8
 reserved_top = 0
 reserved_bottom = 0
+remember_app_widths = false
 ```
 
 | Setting | Default | Values | Description |
@@ -97,6 +98,7 @@ reserved_bottom = 0
 | `outer_top_gap`, `outer_right_gap`, `outer_bottom_gap`, `outer_left_gap` | `gaps` | `0` to `256` | Override the gap on one monitor edge. |
 | `reserved_top` | `0` | `0` to `512` | Extra top inset below the macOS menu bar, for a status bar such as SketchyBar. |
 | `reserved_bottom` | `0` | `0` to `512` | Extra bottom inset. |
+| `remember_app_widths` | `false` | boolean | Opens an app's new columns at the width you last chose for it. See [Remembered app widths](#remembered-app-widths). |
 
 Widths are fractions of the monitor's usable width: the monitor width minus the
 left and right outer gaps, plus the space between two windows. Fractions that
@@ -107,6 +109,20 @@ with the monitor.
 
 Reserved values are extra insets, not bar heights. See the
 [SketchyBar integration](contrib/sketchybar/README.md) to compute them.
+
+### Remembered app widths
+
+With `remember_app_widths = true`, Defi records a column's width for its focused
+window's app, by bundle ID, each time you resize the window by its edge or run
+`cycle-width`, `set-column-width`, `maximize-column` or
+`expand-column-to-available-width`. A width given as a fraction stays a
+fraction and one in points stays in points. Widths Defi settles or clamps by
+itself are not recorded.
+
+A new column takes the rule's `initial_column_width` first, then the recorded
+width, then `default_column_width`. The widths are kept in
+`~/Library/Application Support/Defi/app-widths.json`, written a moment after
+each change and read at startup. A missing or unreadable file starts empty.
 
 ### Per-display column widths
 
@@ -1459,6 +1475,7 @@ default_column_display = "normal"
 gaps = 8
 reserved_top = 0
 reserved_bottom = 0
+remember_app_widths = false
 
 [input]
 focus_follows_mouse = false
