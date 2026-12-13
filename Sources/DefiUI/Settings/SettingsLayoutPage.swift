@@ -48,6 +48,13 @@ struct LayoutSettingsView: View {
         }
         .settingsSearchTarget(.newColumns)
         Toggle(isOn: boolBinding(
+          model, table: "layout", key: "remember_app_widths", value: model.config.layout.rememberAppWidths
+        )) {
+          SettingsInfoLabel(SettingsOption.rememberAppWidths.title,
+            "A new column takes the width you last gave a window of the same app, by resizing it or with a width command. A rule's initial width still comes first.")
+        }
+          .settingsSearchTarget(.rememberAppWidths)
+        Toggle(isOn: boolBinding(
           model, table: "layout", key: "float_new_windows", value: model.config.layout.floatNewWindows
         )) {
           SettingsInfoLabel(SettingsOption.floatNewWindows.title,

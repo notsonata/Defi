@@ -513,6 +513,13 @@ struct ConfigTests {
   }
 
   @Test
+  func `Remembered app widths decode, off by default`() throws {
+    #expect(Config().layout.rememberAppWidths == false)
+    let config = try Config.decode(Data("[layout]\nremember_app_widths = true\n".utf8))
+    #expect(config.layout.rememberAppWidths)
+  }
+
+  @Test
   func `Float new windows and the green button decode, off by default`() throws {
     #expect(Config().layout.floatNewWindows == false)
     #expect(Config().input.greenButtonMaximizes == false)

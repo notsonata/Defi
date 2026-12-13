@@ -125,6 +125,7 @@ public func learnTiledWindowWidth(
   state.windows[windowID]?.tiledSizeAcceptance = nil
   if maximizeFullWidthResize(learned, state: &state, viewports: viewports) {
     synchronizeScrollOffsets(state: &state, viewports: viewports)
+    state.rememberAppWidth(of: windowID)
     return true
   }
   state.monitors[learned.monitorIndex].workspaces[learned.workspaceIndex]
@@ -145,6 +146,7 @@ public func learnTiledWindowWidth(
         workspace.columns, viewport: viewport, windowsByID: state.windows, settings: state.layout)
   }
   synchronizeScrollOffsets(state: &state, viewports: viewports)
+  state.rememberAppWidth(of: windowID)
   return true
 }
 

@@ -250,6 +250,16 @@ struct RuntimeWidthLearningTests {
   }
 
   @Test
+  func `A full-width resize is remembered for the app as the full width`() throws {
+    var (state, id) = try gapsEightState(width: .fraction(0.5))
+    state.remembersAppWidths = true
+    #expect(learnTiledWindowWidth(
+      id, actualFrame: Rect(x: 0, y: 8, width: 1_000, height: 684), state: &state, viewports: vp))
+    let appID = try #require(state.windows[id]?.appID).lowercased()
+    #expect(state.appWidths[appID] == .fraction(1))
+  }
+
+  @Test
   func `A window held at the full width maximizes instead of learning a minimum`() throws {
     var (state, id) = try gapsEightState(width: .fraction(0.5))
     #expect(learnTiledWindowWidthConstraint(

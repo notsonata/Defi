@@ -113,6 +113,8 @@ final class Daemon {
     qos: .utility
   )
   var topologySaveWorkItem: DispatchWorkItem?
+  var appWidthsSaveWorkItem: DispatchWorkItem?
+  var savedAppWidthsGeneration: UInt64 = 0
   var lastPersistedTopology: WorkspaceTopology?
   var pointerHitTestTask: Task<Void, Never>?
   var pendingPointerRest: PendingPointerRest?
@@ -278,6 +280,7 @@ final class Daemon {
       topologyLoadError = error
     }
     state = RuntimeState(config: config, topology: restoredTopology)
+    state.appWidths = decodeAppWidths(try? Data(contentsOf: Self.appWidthsURL(beside: topologyStore.url)))
     lastPersistedTopology = restoredTopology
     floatingWindowFrames = restoredTopology?.floatingWindowFrames ?? [:]
     handedOffKeyedNativeFullscreenWindowID = restoredTopology?.keyedNativeFullscreenWindowID

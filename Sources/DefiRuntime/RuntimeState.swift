@@ -87,6 +87,11 @@ public struct RuntimeState: Equatable, Sendable {
   public var latestWindowID: WindowID?
   /// The scratchpad's windows, shown as floating windows or parked in `Workspace.scratchpadWindows`.
   public var scratchpadWindowIDs: [WindowID] = []
+  public var remembersAppWidths: Bool
+  /// Column widths the user last chose, by lowercased bundle ID.
+  public var appWidths: [String: ColumnWidth] = [:]
+  /// Grows with each change to `appWidths`, so the daemon saves only what changed.
+  public var appWidthsGeneration: UInt64 = 0
 
   public init(config: Config) {
     self.monitors = []
@@ -108,6 +113,7 @@ public struct RuntimeState: Equatable, Sendable {
     self.pendingNativeFullscreenWidthResetWindowIDs = []
     self.suspendedTiledPlacements = [:]
     self.reservedEdgesByMonitor = [:]
+    self.remembersAppWidths = config.layout.rememberAppWidths
   }
 
   private static func workspaceMap<Value>(_ raw: [String: Value]) -> [WorkspaceID: Value] {
@@ -180,6 +186,7 @@ public struct RuntimeState: Equatable, Sendable {
     layout = LayoutSettings(config: config)
     monitorLayouts = config.layout.monitors
     windowRules = config.rules
+    remembersAppWidths = config.layout.rememberAppWidths
     workspaceNames = nextWorkspaceNames
     defaultWorkspace = config.workspaces.defaultName.map(WorkspaceID.init(rawValue:))
     workspaceMonitorPositions = nextWorkspaceMonitorPositions

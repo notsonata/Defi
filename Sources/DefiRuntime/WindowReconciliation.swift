@@ -73,8 +73,9 @@ public func discoverWindow(
     let previousSelection = state.monitors[monitorIndex].workspaces[workspaceIndex].selectedWindowID
     insertNewWindow(
       window.id,
-      width: .fraction(
-        decision.initialColumnWidth ?? state.layout(on: state.monitors[monitorIndex].id).defaultColumnWidth),
+      width: state.openingColumnWidth(
+        appID: window.appID, ruleWidth: decision.initialColumnWidth,
+        defaultWidth: state.layout(on: state.monitors[monitorIndex].id).defaultColumnWidth),
       into: &state.monitors[monitorIndex].workspaces[workspaceIndex],
       settings: state.layout,
       focusInsertedWindow: followsFocus
