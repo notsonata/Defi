@@ -41,9 +41,9 @@ public struct DragSessionEdgeDwell: Equatable, Sendable {
   /// Points from the edge that count as at the edge.
   public static let zoneWidth = 8.0
   /// Seconds at the edge before the first step: a drag passing by does not scroll.
-  public static let dwell = 0.4
+  public static let dwell = 0.3
   /// Seconds between later steps while the pointer stays.
-  public static let repeatInterval = 0.6
+  public static let repeatInterval = 0.45
 
   private var direction = 0
   private var nextStep = 0.0

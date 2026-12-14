@@ -18,10 +18,10 @@ struct DragSessionEdgeTests {
     let edges = dragSessionEdges([main])
     var dwell = DragSessionEdgeDwell()
     #expect(dwell.update(x: 998, y: 400, time: 0, edges: edges) == nil)
-    #expect(dwell.update(x: 999, y: 400, time: 0.3, edges: edges) == nil)
-    #expect(dwell.update(x: 999, y: 400, time: 0.41, edges: edges) == 1)
-    #expect(dwell.update(x: 999, y: 400, time: 0.8, edges: edges) == nil)
-    #expect(dwell.update(x: 999, y: 400, time: 1.02, edges: edges) == 1)
+    #expect(dwell.update(x: 999, y: 400, time: 0.25, edges: edges) == nil)
+    #expect(dwell.update(x: 999, y: 400, time: 0.31, edges: edges) == 1)
+    #expect(dwell.update(x: 999, y: 400, time: 0.7, edges: edges) == nil)
+    #expect(dwell.update(x: 999, y: 400, time: 0.77, edges: edges) == 1)
   }
 
   @Test
@@ -31,6 +31,7 @@ struct DragSessionEdgeTests {
     _ = dwell.update(x: 2, y: 400, time: 0, edges: edges)
     #expect(dwell.update(x: 500, y: 400, time: 0.3, edges: edges) == nil)
     #expect(dwell.update(x: 2, y: 400, time: 0.5, edges: edges) == nil)
-    #expect(dwell.update(x: 2, y: 400, time: 0.91, edges: edges) == -1)
+    #expect(dwell.update(x: 2, y: 400, time: 0.75, edges: edges) == nil)
+    #expect(dwell.update(x: 2, y: 400, time: 0.81, edges: edges) == -1)
   }
 }

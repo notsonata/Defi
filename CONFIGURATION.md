@@ -925,7 +925,7 @@ desk_gesture_fingers = 3
 | `overview_gesture` | `false` | boolean | Opens the Overview with a swipe up and closes it with one down. Needs Mission Control's swipe elsewhere; see [Overview gesture](#overview-gesture). |
 | `overview_gesture_fingers` | `4` | `3`, `4` | Fingers that swipe the Overview open and closed. |
 | `green_button_maximizes` | `false` | boolean | Gives the green title bar button of managed windows to Defi. See [Green button](#green-button). |
-| `drag_edge_scroll` | `true` | boolean | A file, text or other item dragged to a side edge of your screens steps the strip one column after 0.4 seconds, then another every 0.6 seconds while it stays. Edges shared with another display are left alone. |
+| `drag_edge_scroll` | `true` | boolean | A file, text or other item dragged to a side edge of your screens glides the strip one column on after 0.3 seconds, then another every 0.45 seconds while it stays. Focus stays with the app you drag from. Edges shared with another display are left alone. |
 | `drag_to_float` | `true` | boolean | A window dragged by its title bar and let go in the middle of a display floats where you let go. Let go within 15% of the left or right edge, or near the top, and it tiles at the drop the overlay showed. A floating window dragged to those edges tiles the same way. |
 | `gesture_layout` | `"classic"` | `"classic"`, `"desk"` | `"desk"` puts every swipe on `desk_gesture_fingers` fingers: sideways for the strip, up for the Overview, down for the column's next window. See [Desk gesture layout](#desk-gesture-layout). |
 | `desk_gesture_fingers` | `3` | `3`, `4` | Fingers for the desk layout's swipes. `3` leaves four-finger swipes to macOS, so it can switch Spaces and full screen apps. |
