@@ -1222,6 +1222,10 @@ moves only the strip under the pointer, momentum included. Moving the selection
 with the keyboard brings the view back to its windows. Three- and four-finger
 swipes scroll as before.
 
+Right-clicking a card, or tapping it with two fingers, quits its app as
+Command-Q would. The app can still ask to save first. Dragging with the right
+button held still pans the Overview.
+
 With `pinch_zoom`, pinching with two fingers zooms the open Overview around the
 pointer, from 10% to 75%, on every display; the next one opens at `zoom` again.
 

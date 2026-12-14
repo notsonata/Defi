@@ -21,6 +21,8 @@ protocol OverviewViewDelegate: AnyObject {
   func overviewViewEndedScroll(_ view: OverviewView) -> Bool
   func overviewView(_ view: OverviewView, rightDraggedBy deltaX: Double, at: NSPoint)
   func overviewView(_ view: OverviewView, pageWorkspace: WorkspaceID, direction: Int)
+  /// A right click or two-finger tap on a card, without a drag.
+  func overviewView(_ view: OverviewView, secondaryClickedWindow windowID: WindowID)
 }
 
 /// ProMotion: without a preference the compositor may settle for 60 Hz.

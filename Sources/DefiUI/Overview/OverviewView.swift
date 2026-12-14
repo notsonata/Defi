@@ -73,6 +73,7 @@ final class OverviewView: NSView {
   private var mouseDownOverflow: (workspaceID: WorkspaceID, direction: Int)?
   private var leftDragStarted = false
   private var rightDragPoint: NSPoint?
+  private var rightMouseDownPoint: NSPoint?
   /// Command held as a scroll starts keeps it on the strip under the pointer, momentum included.
   private var scrollsStrip = false
   private var springsBack = false
@@ -838,6 +839,7 @@ final class OverviewView: NSView {
 
   override func rightMouseDown(with event: NSEvent) {
     rightDragPoint = convert(event.locationInWindow, from: nil)
+    rightMouseDownPoint = rightDragPoint
   }
 
   override func rightMouseDragged(with event: NSEvent) {
@@ -847,7 +849,17 @@ final class OverviewView: NSView {
     rightDragPoint = point
   }
 
-  override func rightMouseUp(with event: NSEvent) { rightDragPoint = nil }
+  override func rightMouseUp(with event: NSEvent) {
+    let point = convert(event.locationInWindow, from: nil)
+    defer {
+      rightDragPoint = nil
+      rightMouseDownPoint = nil
+    }
+    guard let start = rightMouseDownPoint, hypot(point.x - start.x, point.y - start.y) < 5,
+      case .window(let windowID, _, _) = projection?.hitTest(OverviewPoint(x: point.x, y: point.y))
+    else { return }
+    delegate?.overviewView(self, secondaryClickedWindow: windowID)
+  }
 
   override func scrollWheel(with event: NSEvent) {
     let point = convert(event.locationInWindow, from: nil)

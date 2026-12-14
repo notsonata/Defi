@@ -1936,6 +1936,16 @@ extension OverviewController: OverviewViewDelegate {
     updateDrag(at: screenPoint)
   }
 
+  /// Quits the card's app, as Command-Q would; the app may still ask to save first.
+  func overviewView(_ view: OverviewView, secondaryClickedWindow windowID: WindowID) {
+    guard isOpen, !selectionCommitPending, drag == nil,
+      let processID = snapshot?.windows[windowID]?.processID,
+      processID != ProcessInfo.processInfo.processIdentifier,
+      let application = NSRunningApplication(processIdentifier: processID)
+    else { return }
+    application.terminate()
+  }
+
   func overviewView(_ view: OverviewView, endedDraggingAt screenPoint: NSPoint) {
     guard isOpen, !selectionCommitPending, let drag else { return }
     edgeScroll = nil
