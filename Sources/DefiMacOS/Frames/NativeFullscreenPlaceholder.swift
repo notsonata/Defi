@@ -141,6 +141,8 @@ final class NativeFullscreenPlaceholderManager {
   private func repairPanelsOnWrongSpace(away: Set<MonitorID>) {
     let now = ProcessInfo.processInfo.systemUptime
     for (windowID, panel) in panels {
+      // Over the app on its full screen Space it shows at once: hidden now, ordered out after the grace.
+      panel.setVeiled(panel.isVisible && panel.isOnActiveSpace && away.contains(panel.monitorID))
       guard panel.isVisible, panel.isOnActiveSpace == away.contains(panel.monitorID) else {
         panelMismatchSince[windowID] = nil
         continue
@@ -167,6 +169,23 @@ final class NativeFullscreenPlaceholderManager {
     }
   }
   private var panelMismatchSince: [WindowID: TimeInterval] = [:]
+  private var spaceObserver: NSObjectProtocol?
+
+  /// Checked as the Space changes, not only at the next sync, which comes a beat late.
+  private func observeSpaceChanges() {
+    guard spaceObserver == nil else { return }
+    spaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
+      forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
+    ) { [weak self] _ in
+      MainActor.assumeIsolated {
+        guard let self, !self.panels.isEmpty else { return }
+        let monitorIDs = Set(self.panels.values.map(\.monitorID))
+        self.repairPanelsOnWrongSpace(away: self.monitorsAwayFromDesktop(monitorIDs,
+          showing: monitorsShowingFullscreenSpace(self.fullscreenWindows))
+          .union(self.suppressedMonitorIDs.filter { self.anchors[$0] == nil }))
+      }
+    }
+  }
   private var panelRepairScheduled = false
 
   private func ensureAnchor(on monitorID: MonitorID) {
@@ -224,6 +243,7 @@ final class NativeFullscreenPlaceholderManager {
     accentColor: UInt32
   ) -> Bool {
     self.fullscreenWindows = fullscreenWindows
+    observeSpaceChanges()
     // The daemon learns of a Space switch a beat late, and a panel or anchor ordered in
     // meanwhile lands on the fullscreen Space: where an anchor exists it answers instead.
     let monitorIDs = Set(placeholders.map(\.monitorID))
@@ -463,6 +483,11 @@ private final class NativeFullscreenPlaceholderPanel {
   }
 
   var isOnActiveSpace: Bool { panel.isOnActiveSpace }
+
+  func setVeiled(_ veiled: Bool) {
+    let alpha: CGFloat = veiled ? 0 : 1
+    if panel.alphaValue != alpha { panel.alphaValue = alpha }
+  }
 
   func orderOut() {
     panel.orderOut(nil)
