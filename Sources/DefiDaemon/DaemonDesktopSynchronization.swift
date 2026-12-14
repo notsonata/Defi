@@ -658,9 +658,12 @@ extension Daemon {
           "mouse-focus-deferred window=\(focusedWindowID.rawValue)"
         )
       }
+      // A window shown in its own full screen Space leaves the desk as it was, so coming
+      // back shows the strip where the user left it instead of an empty placeholder slot.
+      let focusInShownFullscreenSpace = snapshot.activeNativeFullscreenWindowIDs.contains(focusedWindowID)
       if !preservesSelectionOverNativeFocus
         && (!snapshot.leftMouseButtonDown || nativeFocusAccepted)
-        && nativeFocusAccepted && selectionChanged
+        && nativeFocusAccepted && selectionChanged && !focusInShownFullscreenSpace
       {
         let intent = workspaceTransitionIntent(
           targetWorkspaceID: state.location(containing: focusedWindowID)?.workspaceID, state: state)

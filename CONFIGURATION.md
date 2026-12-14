@@ -1072,7 +1072,9 @@ three by default, in one step, whatever `overview_gesture`,
   let go, it opens that window's Space as `activate-window` does. A faster
   flick only selects the placeholder, and a swipe that ends on the placeholder
   it started on opens nothing. Keyboard focus commands still only select
-  placeholders.
+  placeholders. Inside a native full screen Space, left and right swipes are
+  left to the app and to macOS, so a remote desktop or game keeps them and
+  macOS's own swipe moves between Spaces.
 - **Up** opens the Overview, as the [Overview gesture](#overview-gesture) does.
   In a native full screen Space, it goes back to the strip instead, at the
   window's place in its column, as `activate-window` does there.
@@ -1467,7 +1469,9 @@ the app:
 
 - While a window is in native fullscreen, Defi takes it off the strip and stops
   moving, parking, bordering, or focusing it automatically. It keeps the
-  window's column slot, width, monitor, workspace, and selection.
+  window's column slot, width, monitor, workspace, and selection. Switching to
+  its Space with Command-Tab, the Dock or a macOS swipe leaves the strip where it
+  was, so coming back to the desktop shows the windows you left there.
 - Navigating onto its slot selects its placeholder and gives it the keyboard,
   so crossing several fullscreen windows never switches Spaces. Navigating from
   inside a fullscreen Space returns to the desktop first.

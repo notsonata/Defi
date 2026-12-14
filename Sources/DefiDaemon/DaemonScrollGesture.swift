@@ -238,6 +238,12 @@ extension Daemon {
       shownWindowIDs: platform.activeNativeFullscreenWindowIDs
         .subtracting(platform.returnedNativeFullscreenWindowIDs),
       state: state) != nil
+    // In the desk layout a full screen Space keeps its swipes: macOS switches Spaces with its
+    // own fingers, and the app (a remote desktop, a game) may use Defi's.
+    if fullscreenStep, config.input.deskGestures {
+      platform.recordPerformanceTrace("scroll-pan-skipped id=\(id) fullscreen")
+      return
+    }
     let stripWidth = scrollingStripWidth(
       workspace.columns, viewport: viewport, windowsByID: state.windows, settings: state.layout)
     let tiled = workspace.columns.flatMap(\.windows)
