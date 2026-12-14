@@ -11,6 +11,17 @@ public func scratchpadFloatingFrame(in viewport: Rect, cascade: Int) -> Rect {
     width: width, height: height)
 }
 
+/// Where a tiled window goes when it floats: centered, at its own size up to three quarters
+/// of the display each way, so the change shows even for a full-width column.
+public func floatedWindowFrame(_ frame: Rect, in viewport: Rect) -> Rect {
+  let width = min(frame.width, viewport.width * 0.75).rounded()
+  let height = min(frame.height, viewport.height * 0.75).rounded()
+  return Rect(
+    x: (viewport.x + (viewport.width - width) / 2).rounded(),
+    y: (viewport.y + (viewport.height - height) / 2).rounded(),
+    width: width, height: height)
+}
+
 /// Adds the selected window to the scratchpad, floating it, or takes it out, where it stays as
 /// an ordinary floating window. A window joins a scratchpad shown here and is parked with it otherwise.
 func toggleScratchpadWindow(monitorIndex: Int, state: inout RuntimeState) throws {

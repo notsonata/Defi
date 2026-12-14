@@ -656,7 +656,18 @@ extension Daemon {
           .map { scratchpadFloatingFrame(in: $0, cascade: state.scratchpadWindowIDs.count - 1) }
           ?? state.windows[windowID]?.frame
       }
+      let floatedWindowIDs = command == .toggleFloating
+        ? Set(state.windows.filter(\.value.floating).keys).subtracting(preCommandFloatingWindowIDs)
+          .subtracting(joinedScratchpadWindowIDs)
+        : []
+      for windowID in floatedWindowIDs {
+        guard let frame = state.windows[windowID]?.frame,
+          let viewport = nextWindowMonitorIDsMap[windowID].flatMap({ commandViewports[$0.monitorID] })
+        else { continue }
+        floatingWindowFrames[windowID] = floatedWindowFrame(frame, in: viewport)
+      }
       let forcedFloatingWindowIDs = movedFloatingWindowIDs.union(joinedScratchpadWindowIDs)
+        .union(floatedWindowIDs)
       let commandTransfersFocus: Bool
       if switchesWorkspace {
         commandTransfersFocus = true
