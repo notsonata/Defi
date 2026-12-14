@@ -559,14 +559,15 @@ extension Daemon {
       $0.workspaces.flatMap { $0.columns.flatMap(\.windows) + $0.floatingWindows }
     })
     Task { @NavigationActor [weak self] in
-      for attempt in 0..<150 {
+      // A quarter second at most: one slow window held a chosen card frozen for up to 1.5 s.
+      for attempt in 0..<25 {
         guard let self, overviewToggleState.isCurrentSession(overviewGeneration) else { return }
         if commandGeneration != generation {
           finishOverviewExit(overviewGeneration: overviewGeneration)
           return
         }
         let ready = platform.overviewExitFramesReady(windowIDs: windowIDs)
-        if ready || attempt == 149 {
+        if ready || attempt == 24 {
           if !ready { platform.recordPerformanceTrace("overview-exit-prepare-timeout") }
           finishOverviewExit(overviewGeneration: overviewGeneration, nativeFramesReady: ready)
           return

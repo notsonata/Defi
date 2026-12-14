@@ -674,7 +674,6 @@ public final class OverviewController: NSObject {
     guard generation == nil || generation == sessionGeneration,
       isOpen, selectionCommitPending else { return }
     selectionNativeReady = true
-    nativeExitCanZoom = nativeExitCanZoom && nativeFramesReady
     finishSelectionCloseIfReady()
   }
 
