@@ -32,6 +32,8 @@ public struct InputConfig: Codable, Equatable, Sendable {
   public var overviewGestureFingers: Int
   /// The green title bar button tiles a floating window and toggles a tiled one's full width.
   public var greenButtonMaximizes: Bool
+  /// A dragged file or text resting at a side edge of the screens steps the strip a column.
+  public var dragEdgeScroll: Bool
   /// `desk` puts the strip, the Overview and the column's windows on four-finger swipes.
   public var gestureLayout: GestureLayout
 
@@ -50,6 +52,7 @@ public struct InputConfig: Codable, Equatable, Sendable {
     overviewGesture: Bool = false,
     overviewGestureFingers: Int = 4,
     greenButtonMaximizes: Bool = false,
+    dragEdgeScroll: Bool = true,
     gestureLayout: GestureLayout = .classic
   ) {
     self.focusFollowsMouse = focusFollowsMouse
@@ -66,6 +69,7 @@ public struct InputConfig: Codable, Equatable, Sendable {
     self.overviewGesture = overviewGesture
     self.overviewGestureFingers = overviewGestureFingers
     self.greenButtonMaximizes = greenButtonMaximizes
+    self.dragEdgeScroll = dragEdgeScroll
     self.gestureLayout = gestureLayout
   }
 
@@ -96,6 +100,7 @@ public struct InputConfig: Codable, Equatable, Sendable {
     case overviewGesture = "overview_gesture"
     case overviewGestureFingers = "overview_gesture_fingers"
     case greenButtonMaximizes = "green_button_maximizes"
+    case dragEdgeScroll = "drag_edge_scroll"
     case gestureLayout = "gesture_layout"
   }
 
@@ -116,6 +121,7 @@ public struct InputConfig: Codable, Equatable, Sendable {
     overviewGesture = try values.decode(.overviewGesture, default: d.overviewGesture)
     overviewGestureFingers = try values.decode(.overviewGestureFingers, default: d.overviewGestureFingers)
     greenButtonMaximizes = try values.decode(.greenButtonMaximizes, default: d.greenButtonMaximizes)
+    dragEdgeScroll = try values.decode(.dragEdgeScroll, default: d.dragEdgeScroll)
     gestureLayout = try values.decode(.gestureLayout, default: d.gestureLayout)
   }
 }

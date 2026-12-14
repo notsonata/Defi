@@ -127,6 +127,7 @@ final class Daemon {
   @MainActor var overviewInputMode: @Sendable (Bool) -> Void = { _ in }
   var hotKeys: HotKeyManager?
   var greenButton: GreenButtonMonitor?
+  var dragSessionMonitor: DragSessionMonitor?
   var overviewState = OverviewPresentationState()
   @MainActor var overviewController: OverviewController?
   var cheatsheetState = CheatsheetState()
@@ -438,6 +439,7 @@ final class Daemon {
 
     installHotKeys()
     installGreenButton()
+    installDragSessionMonitor()
 
     synchronizeDesktop(
       forceFullWindowRefresh: true,

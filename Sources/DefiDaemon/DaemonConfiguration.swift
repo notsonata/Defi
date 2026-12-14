@@ -183,6 +183,9 @@ extension Daemon {
     if previousConfig.input.greenButtonMaximizes != nextConfig.input.greenButtonMaximizes {
       installGreenButton()
     }
+    if previousConfig.input.dragEdgeScroll != nextConfig.input.dragEdgeScroll {
+      installDragSessionMonitor()
+    }
     if previousConfig.menuBar != nextConfig.menuBar {
       updateMenuBarAvailability()
     }

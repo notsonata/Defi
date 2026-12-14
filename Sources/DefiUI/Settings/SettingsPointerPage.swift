@@ -49,6 +49,11 @@ struct PointerSettingsView: View {
             "The green button tiles a floating window and floats a tiled one. Command-click enters macOS full screen.")
         }
           .settingsSearchTarget(.greenButtonMaximizes)
+        Toggle(isOn: boolBinding(model, table: "input", key: "drag_edge_scroll", value: input.dragEdgeScroll)) {
+          SettingsInfoLabel(SettingsOption.dragEdgeScroll.title,
+            "A file or text held at a side edge of the screen steps the strip a column at a time.")
+        }
+          .settingsSearchTarget(.dragEdgeScroll)
       }
       Section("Trackpad", symbol: "hand.draw", color: .teal) {
         SettingsPointerDemoView(demo: gestureDemo, input: input)

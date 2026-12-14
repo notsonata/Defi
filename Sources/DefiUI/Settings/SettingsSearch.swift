@@ -54,6 +54,7 @@ enum SettingsOption: String, CaseIterable, Sendable {
   case focusFollowsPointer
   case pointerFollowsFocus
   case greenButtonMaximizes
+  case dragEdgeScroll
   case pointerFocusScroll
   case pointerFocusDelay
   case scrollGestures
@@ -137,6 +138,7 @@ enum SettingsOption: String, CaseIterable, Sendable {
     case .focusFollowsPointer: (.input, "Focus follows pointer", "input.focus_follows_mouse mouse")
     case .pointerFollowsFocus: (.input, "Move pointer to keyboard focus", "input.mouse_follows_focus mouse")
     case .greenButtonMaximizes: (.input, "Green button tiles windows", "input.green_button_maximizes zoom maximize float tile full screen traffic light")
+    case .dragEdgeScroll: (.input, "Scroll while dragging to an edge", "input.drag_edge_scroll drag drop file edge scroll column")
     case .pointerFocusScroll: (.input, "Maximum pointer-focus scroll", "input.focus_follows_mouse_max_scroll_amount mouse")
     case .pointerFocusDelay: (.input, "Pointer-focus delay", "input.focus_follows_mouse_delay_ms mouse")
     case .scrollGestures: (.input, "Move the strip with swipes", "input.scroll_gestures trackpad swipe gesture wheel")

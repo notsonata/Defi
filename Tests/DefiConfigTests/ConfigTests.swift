@@ -538,4 +538,11 @@ struct ConfigTests {
     #expect(config.layout.floatNewWindows)
     #expect(config.input.greenButtonMaximizes)
   }
+
+  @Test
+  func `Drag edge scroll is on by default and decodes`() throws {
+    #expect(Config().input.dragEdgeScroll)
+    let config = try Config.decode(Data("[input]\ndrag_edge_scroll = false\n".utf8))
+    #expect(config.input.dragEdgeScroll == false)
+  }
 }

@@ -903,6 +903,7 @@ haptics = true
 overview_gesture = false
 overview_gesture_fingers = 4
 green_button_maximizes = false
+drag_edge_scroll = true
 gesture_layout = "classic"
 ```
 
@@ -922,6 +923,7 @@ gesture_layout = "classic"
 | `overview_gesture` | `false` | boolean | Opens the Overview with a swipe up and closes it with one down. Needs Mission Control's swipe elsewhere; see [Overview gesture](#overview-gesture). |
 | `overview_gesture_fingers` | `4` | `3`, `4` | Fingers that swipe the Overview open and closed. |
 | `green_button_maximizes` | `false` | boolean | Gives the green title bar button of managed windows to Defi. See [Green button](#green-button). |
+| `drag_edge_scroll` | `true` | boolean | A file, text or other item dragged to a side edge of your screens steps the strip one column after 0.4 seconds, then another every 0.6 seconds while it stays. Edges shared with another display are left alone. |
 | `gesture_layout` | `"classic"` | `"classic"`, `"desk"` | `"desk"` puts every swipe on four fingers: sideways for the strip, up for the Overview, down for the column's next window. See [Desk gesture layout](#desk-gesture-layout). |
 
 Pointer-driven focus never moves the pointer, and CLI commands and native app
@@ -1612,6 +1614,7 @@ haptics = true
 overview_gesture = false
 overview_gesture_fingers = 4
 green_button_maximizes = false
+drag_edge_scroll = true
 gesture_layout = "classic"
 
 [menu_bar]
