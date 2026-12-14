@@ -1224,6 +1224,9 @@ moves only the strip under the pointer, momentum included. Moving the selection
 with the keyboard brings the view back to its windows. Three- and four-finger
 swipes scroll as before.
 
+Floating windows show as cards lined up after their workspace's strip.
+Dragging one places the real window where you drop it on that workspace.
+
 Right-clicking a card, or tapping it with two fingers, quits its app as
 Command-Q would. The app can still ask to save first. Dragging with the right
 button held still pans the Overview.
