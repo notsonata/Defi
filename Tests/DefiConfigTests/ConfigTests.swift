@@ -548,4 +548,11 @@ struct ConfigTests {
     let config = try Config.decode(Data("[input]\ndrag_edge_scroll = false\n".utf8))
     #expect(config.input.dragEdgeScroll == false)
   }
+
+  @Test
+  func `Drag to float is on by default and decodes`() throws {
+    #expect(Config().input.dragToFloat)
+    let config = try Config.decode(Data("[input]\ndrag_to_float = false\n".utf8))
+    #expect(config.input.dragToFloat == false)
+  }
 }

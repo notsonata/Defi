@@ -34,6 +34,8 @@ public struct InputConfig: Codable, Equatable, Sendable {
   public var greenButtonMaximizes: Bool
   /// A dragged file or text resting at a side edge of the screens steps the strip a column.
   public var dragEdgeScroll: Bool
+  /// A window dragged by its title bar floats where it is let go, away from the side and top edges.
+  public var dragToFloat: Bool
   /// `desk` puts the strip, the Overview and the column's windows on one finger count's swipes.
   public var gestureLayout: GestureLayout
   /// Three or four: the desk layout's swipes. Three leaves four-finger swipes to macOS Spaces.
@@ -55,6 +57,7 @@ public struct InputConfig: Codable, Equatable, Sendable {
     overviewGestureFingers: Int = 4,
     greenButtonMaximizes: Bool = false,
     dragEdgeScroll: Bool = true,
+    dragToFloat: Bool = true,
     gestureLayout: GestureLayout = .classic,
     deskGestureFingers: Int = 3
   ) {
@@ -73,6 +76,7 @@ public struct InputConfig: Codable, Equatable, Sendable {
     self.overviewGestureFingers = overviewGestureFingers
     self.greenButtonMaximizes = greenButtonMaximizes
     self.dragEdgeScroll = dragEdgeScroll
+    self.dragToFloat = dragToFloat
     self.gestureLayout = gestureLayout
     self.deskGestureFingers = deskGestureFingers
   }
@@ -105,6 +109,7 @@ public struct InputConfig: Codable, Equatable, Sendable {
     case overviewGestureFingers = "overview_gesture_fingers"
     case greenButtonMaximizes = "green_button_maximizes"
     case dragEdgeScroll = "drag_edge_scroll"
+    case dragToFloat = "drag_to_float"
     case gestureLayout = "gesture_layout"
     case deskGestureFingers = "desk_gesture_fingers"
   }
@@ -127,6 +132,7 @@ public struct InputConfig: Codable, Equatable, Sendable {
     overviewGestureFingers = try values.decode(.overviewGestureFingers, default: d.overviewGestureFingers)
     greenButtonMaximizes = try values.decode(.greenButtonMaximizes, default: d.greenButtonMaximizes)
     dragEdgeScroll = try values.decode(.dragEdgeScroll, default: d.dragEdgeScroll)
+    dragToFloat = try values.decode(.dragToFloat, default: d.dragToFloat)
     gestureLayout = try values.decode(.gestureLayout, default: d.gestureLayout)
     deskGestureFingers = try values.decode(.deskGestureFingers, default: d.deskGestureFingers)
   }

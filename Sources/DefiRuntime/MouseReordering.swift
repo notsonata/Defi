@@ -985,3 +985,68 @@ private func dropTiledWindow(
   synchronizeScrollOffsets(state: &state, viewports: viewports)
   return true
 }
+
+/// Share of a display's width, from each side, where a window let go of by the pointer tiles.
+public let mouseDropTileBand = 0.15
+
+/// A window the pointer lets go of near a side edge, or near the top, tiles where it was
+/// dropped; anywhere else on the display it floats where it was let go.
+public func mouseDropTiles(at pointer: (x: Double, y: Double), screen: Rect) -> Bool {
+  let band = max(screen.width * mouseDropTileBand, 80)
+  return pointer.x < screen.x + band || pointer.x > screen.x + screen.width - band
+    || pointer.y < screen.y + max(screen.height * 0.08, 48)
+}
+
+/// Floats a tiled window of an active workspace, keeping the frame it was dropped at.
+@discardableResult
+public func floatDroppedWindow(_ windowID: WindowID, state: inout RuntimeState) -> Bool {
+  guard let (monitorIndex, workspaceIndex, _) = activeTiledLocation(containing: windowID, in: state) else {
+    return false
+  }
+  var workspace = state.monitors[monitorIndex].workspaces[workspaceIndex]
+  state.suspendedTiledPlacements[windowID] = nil
+  removeWindow(windowID, from: &workspace, settings: state.layout)
+  workspace.floatingWindows.append(windowID)
+  workspace.focusedFloatingWindow = workspace.floatingWindows.count - 1
+  workspace.focusedLayer = .floating
+  state.monitors[monitorIndex].workspaces[workspaceIndex] = workspace
+  state.windows[windowID]?.floating = true
+  state.windows[windowID]?.floatingOrigin = .user
+  return true
+}
+
+/// Tiles a floating window of an active workspace at the drop the pointer shows.
+@discardableResult
+public func tileDroppedFloatingWindow(
+  _ windowID: WindowID,
+  pointer: (x: Double, y: Double),
+  state: inout RuntimeState,
+  viewports: [MonitorID: Rect],
+  monitorFrames: [MonitorID: Rect] = [:]
+) -> Bool {
+  guard let monitorIndex = state.monitors.firstIndex(where: { monitor in
+    monitor.workspaces.contains { $0.id == monitor.activeWorkspace && $0.floatingWindows.contains(windowID) }
+  }),
+    let workspaceIndex = state.monitors[monitorIndex].workspaces.firstIndex(where: {
+      $0.id == state.monitors[monitorIndex].activeWorkspace
+    })
+  else { return false }
+  let settings = state.layout(on: state.monitors[monitorIndex].id)
+  var workspace = state.monitors[monitorIndex].workspaces[workspaceIndex]
+  removeWindow(windowID, from: &workspace, settings: settings)
+  insertNewWindow(
+    windowID,
+    width: state.openingColumnWidth(
+      appID: state.windows[windowID]?.appID ?? "", ruleWidth: nil, defaultWidth: settings.defaultColumnWidth),
+    into: &workspace, settings: settings)
+  workspace.focusedLayer = .tiled
+  state.monitors[monitorIndex].workspaces[workspaceIndex] = workspace
+  state.windows[windowID]?.floating = false
+  state.windows[windowID]?.floatingOrigin = .user
+  if let target = mouseDropTarget(windowID, pointer: pointer, state: state, viewports: viewports,
+    monitorFrames: monitorFrames)
+  {
+    applyMouseDrop(windowID, target, state: &state, viewports: viewports, monitorFrames: monitorFrames)
+  }
+  return true
+}

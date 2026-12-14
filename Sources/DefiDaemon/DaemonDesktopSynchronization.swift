@@ -707,6 +707,7 @@ extension Daemon {
       state.recordCommittedFocus(focusedWindowID)
     }
 
+    tileReleasedFloatingWindow(snapshot)
     var mouseReordered = false
     // A released tiled window glides from where it was dropped into its slot.
     var animatesMouseDrop = false
@@ -822,7 +823,17 @@ extension Daemon {
         var droppedOnOverlay = false
         // The preview belongs to this gesture only if the window really moved: an edge
         // resize never drops. The drop is the one shown, still settling or not.
-        if let target = previewedTarget, let gestureWindowID,
+        if draggedByUser, let gestureWindowID, let actualFrame, let mouseGestureInitialFrame,
+          mouseFrameWasTranslated(from: mouseGestureInitialFrame, to: actualFrame),
+          mouseDropFloats(at: mousePointer()),
+          floatDroppedWindow(gestureWindowID, state: &dropState)
+        {
+          // It floats where it was let go.
+          floatingWindowFrames[gestureWindowID] = platform.windowServerFrame(gestureWindowID) ?? actualFrame
+          droppedOnOverlay = true
+          mouseGestureDroppedOnOverlay = true
+          platform.recordPerformanceTrace("mouse-drop window=\(gestureWindowID.rawValue) floated")
+        } else if let target = previewedTarget, let gestureWindowID,
           let actualFrame, let mouseGestureInitialFrame,
           draggedByUser && mouseFrameWasTranslated(from: mouseGestureInitialFrame, to: actualFrame)
         {

@@ -54,6 +54,11 @@ struct PointerSettingsView: View {
             "A file or text held at a side edge of the screen steps the strip a column at a time.")
         }
           .settingsSearchTarget(.dragEdgeScroll)
+        Toggle(isOn: boolBinding(model, table: "input", key: "drag_to_float", value: input.dragToFloat)) {
+          SettingsInfoLabel(SettingsOption.dragToFloat.title,
+            "A window let go in the middle of the screen floats there. Let go near a side edge or the top, it tiles.")
+        }
+          .settingsSearchTarget(.dragToFloat)
       }
       Section("Trackpad", symbol: "hand.draw", color: .teal) {
         SettingsPointerDemoView(demo: gestureDemo, input: input)

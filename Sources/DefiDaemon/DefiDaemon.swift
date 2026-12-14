@@ -202,6 +202,8 @@ final class Daemon {
   /// The gesture ended in a drop on the overlay: what the native window does after it,
   /// such as macOS filling the screen on a release in the menu bar, is no resize to learn.
   var mouseGestureDroppedOnOverlay = false
+  /// A floating window the pointer is dragging by its title bar.
+  var floatingDragStart: (windowID: WindowID, frame: Rect)?
   /// The held window moved or resized, so a button-up ends the gesture even before
   /// its release event lands.
   var mouseGestureChangedWindowFrame = false

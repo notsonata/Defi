@@ -15,6 +15,16 @@ extension Daemon {
     CGEvent(source: nil).map { (Double($0.location.x), Double($0.location.y)) }
   }
 
+  /// With `drag_to_float`, a pointer away from its display's side and top edges floats the drop.
+  func mouseDropFloats(at pointer: (x: Double, y: Double)?) -> Bool {
+    guard config.input.dragToFloat, let pointer,
+      let screen = latestMonitors.first(where: {
+        $0.physicalFrame.contains(centerOf: Rect(x: pointer.x, y: pointer.y, width: 0, height: 0))
+      })?.physicalFrame
+    else { return false }
+    return !mouseDropTiles(at: pointer, screen: screen)
+  }
+
   /// Once ever, after a drop released where macOS tiles too: it resizes the window before Defi
   /// moves it, so the notice names the setting. Only the installed app shows it, never a test.
   func noticeMacOSTilingOnce() {
@@ -120,7 +130,8 @@ extension Daemon {
     let monitorFrames = physicalMonitorFrames
     let viewports = viewportsByMonitor
     let viewed = dragEdgeScroll?.applied(to: state) ?? state
-    let target = pointer.flatMap { pointer in
+    let floats = mouseDropFloats(at: pointer)
+    let target = floats ? nil : pointer.flatMap { pointer in
       mouseDropTarget(windowID, pointer: dragEdgeScroll?.targetPointer(pointer) ?? pointer,
         previous: proxyPreviewTarget, allowsStacking: dragEdgeScroll?.isInEdgeZone != true,
         state: viewed, viewports: viewports, monitorFrames: monitorFrames)
@@ -145,8 +156,10 @@ extension Daemon {
     } else {
       presentedEdgeScrollOffset = nil
     }
+    // A drop that floats leaves the strip as it is.
     platform.presentWindowProxyPreview(
-      mouseDropHeldFrames(windowID, target, state: viewed, viewports: viewports, monitorFrames: monitorFrames),
+      floats ? mouseDropPreviewFrames(in: viewed, viewports: viewports)
+        : mouseDropHeldFrames(windowID, target, state: viewed, viewports: viewports, monitorFrames: monitorFrames),
       heldWindowID: windowID,
       rejectedFrame: mouseDropRejectedFrame(target, state: viewed, viewports: viewports),
       hint: target.flatMap { mouseDropHintFrame(windowID, $0, state: viewed, viewports: viewports) },
