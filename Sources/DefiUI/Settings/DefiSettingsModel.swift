@@ -54,6 +54,7 @@ public final class DefiSettingsRuntimeStatus {
   public private(set) var lastValidConfig: Config?
   /// Accelerators another app reserves. Their rows read "Held by another app" the next time Settings refreshes.
   public private(set) var heldShortcuts: Set<String> = []
+  var requestedSettingsPage: SettingsPage?
 
   private init() {}
 
@@ -90,6 +91,7 @@ public final class DefiSettingsModel {
   public private(set) var launchAtLoginEnabled = false
   public private(set) var launchAtLoginNotice: String?
   public private(set) var screenCaptureAvailable = false
+  public internal(set) var conflictingWindowManagers: [ConflictingWindowManager] = []
   public private(set) var applications: [SettingsApplicationOption] = []
   /// Border colors shown at once and saved at most every 0.2 s: the color panel sends one per mouse move.
   private(set) var pendingBorderColors: [String: String] = [:]
@@ -172,23 +174,38 @@ public final class DefiSettingsModel {
     }
   }
 
+  public func quitConflictingWindowManager(_ manager: ConflictingWindowManager) {
+    _ = ConflictingWindowManager.quit(manager)
+    conflictingWindowManagers.removeAll { $0.id == manager.id }
+    Task { @MainActor [weak self] in
+      try? await Task.sleep(for: .milliseconds(300))
+      self?.refreshSystemStatusInBackground()
+    }
+  }
+
   private struct SystemStatus: Sendable {
     let accessibility: Bool
     let screenCapture: Bool
     let launchAtLogin: SMAppService.Status
+    let conflictingWindowManagers: [ConflictingWindowManager]
   }
 
   private static var lastSystemStatus: SystemStatus?
 
   private nonisolated static func readSystemStatus() -> SystemStatus {
-    SystemStatus(accessibility: AXIsProcessTrusted(), screenCapture: CGPreflightScreenCaptureAccess(),
-      launchAtLogin: SMAppService.mainApp.status)
+    SystemStatus(
+      accessibility: AXIsProcessTrusted(),
+      screenCapture: CGPreflightScreenCaptureAccess(),
+      launchAtLogin: SMAppService.mainApp.status,
+      conflictingWindowManagers: ConflictingWindowManager.running()
+    )
   }
 
   private func apply(_ status: SystemStatus) {
     Self.lastSystemStatus = status
     accessibilityGranted = status.accessibility
     screenCaptureAvailable = status.screenCapture
+    conflictingWindowManagers = status.conflictingWindowManagers
     launchAtLoginEnabled = status.launchAtLogin == .enabled
     launchAtLoginNotice = switch status.launchAtLogin {
     case .enabled, .notRegistered: nil
@@ -293,6 +310,11 @@ public final class DefiSettingsModel {
       let applications = await Task.detached { readApplications(running: running) }.value
       if generation == applicationsGeneration { self.applications = applications }
     }
+  }
+
+  func resetBorderColor(_ key: String) {
+    pendingBorderColors[key] = nil
+    reset(table: "decorations.borders", key: key)
   }
 
   func setBorderColor(_ key: String, hex: String) {

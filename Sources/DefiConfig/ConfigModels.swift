@@ -141,6 +141,8 @@ public struct BordersConfig: Codable, Equatable, Sendable {
   public var enabled: Bool
   public var width: Double
   public var color: String
+  /// Focused floating-window border color; nil follows `color`.
+  public var floatingColor: String?
   public var inactiveEnabled: Bool
   public var inactiveColor: String
   /// Black laid over unfocused tiled windows, from 0 (off) to 0.9.
@@ -152,6 +154,7 @@ public struct BordersConfig: Codable, Equatable, Sendable {
     enabled: Bool = true,
     width: Double = 4,
     color: String = "#FF7FC8FF",
+    floatingColor: String? = nil,
     inactiveEnabled: Bool = false,
     inactiveColor: String = "#667FC8FF",
     inactiveDim: Double = 0,
@@ -161,6 +164,7 @@ public struct BordersConfig: Codable, Equatable, Sendable {
     self.enabled = enabled
     self.width = width
     self.color = color
+    self.floatingColor = floatingColor
     self.inactiveEnabled = inactiveEnabled
     self.inactiveColor = inactiveColor
     self.inactiveDim = inactiveDim
@@ -172,6 +176,7 @@ public struct BordersConfig: Codable, Equatable, Sendable {
     case enabled
     case width
     case color
+    case floatingColor = "floating_color"
     case inactiveEnabled = "inactive_enabled"
     case inactiveColor = "inactive_color"
     case inactiveDim = "inactive_dim"
@@ -185,6 +190,7 @@ public struct BordersConfig: Codable, Equatable, Sendable {
     enabled = try values.decode(.enabled, default: d.enabled)
     width = try values.decode(.width, default: d.width)
     color = try values.decode(.color, default: d.color)
+    floatingColor = try values.decode(.floatingColor, default: d.floatingColor)
     inactiveEnabled = try values.decode(.inactiveEnabled, default: d.inactiveEnabled)
     inactiveColor = try values.decode(.inactiveColor, default: d.inactiveColor)
     inactiveDim = try values.decode(.inactiveDim, default: d.inactiveDim)

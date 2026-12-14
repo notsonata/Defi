@@ -180,9 +180,10 @@ func copyOnScreenAndKnownCGWindows(
   guard !missingIDs.isEmpty else { return records }
   // A description read costs with the number of IDs; one full copy stays cheaper than many.
   guard missingIDs.count <= 64 else { return copyCGWindowsIfAvailable() }
-  if let extra = copyCGWindowsByID(missingIDs) {
-    records.append(contentsOf: extra)
+  guard let extra = copyCGWindowsByID(missingIDs) else {
+    return copyCGWindowsIfAvailable()
   }
+  records.append(contentsOf: extra)
   return records
 }
 
@@ -314,6 +315,111 @@ package func nativeFullscreenWindowIDs(
   return result
 }
 
+/// Binds each active HTML5 fullscreen companion window to its originating host browser window,
+/// preserving existing bindings so focusing another window of the same browser (or returning an
+/// unrelated native-fullscreen window of that browser) never moves or blocks the wrong window.
+func resolvedCompanionFullscreenHosts(
+  activeCompanionIDs: Set<WindowID>,
+  previous: [WindowID: WindowID],
+  cgWindows: [CGWindowRecord],
+  windows: [Window],
+  lastFocusedWindowByProcess: [pid_t: WindowID]
+) -> [WindowID: WindowID] {
+  guard !activeCompanionIDs.isEmpty else { return [:] }
+  let liveWindowIDs = Set(windows.map(\.id))
+  var result: [WindowID: WindowID] = [:]
+  for (companionID, hostID) in previous
+  where activeCompanionIDs.contains(companionID) && liveWindowIDs.contains(hostID) {
+    result[companionID] = hostID
+  }
+  let processByCGID = Dictionary(
+    cgWindows.map { (WindowID(rawValue: UInt64($0.id)), $0.processID) },
+    uniquingKeysWith: { first, _ in first }
+  )
+  let windowsByProcess = Dictionary(grouping: windows) { $0.processID ?? -1 }
+  for companionID in activeCompanionIDs where result[companionID] == nil {
+    guard let processID = processByCGID[companionID] else { continue }
+    let processWindows = windowsByProcess[processID] ?? []
+    if let focusedID = lastFocusedWindowByProcess[processID], liveWindowIDs.contains(focusedID) {
+      result[companionID] = focusedID
+    } else if processWindows.count == 1 {
+      result[companionID] = processWindows[0].id
+    }
+  }
+  return result
+}
+
+/// Untitled fullscreen companion windows (such as WebKit's `WKFullScreenWindow` for HTML5 video)
+/// spawned directly in native fullscreen while their process already owns another managed window.
+func elementFullscreenCompanionWindowIDs(
+  windows: [Window],
+  previousWindowIDs: Set<WindowID>,
+  lastFocusedWindowByProcess: [pid_t: WindowID],
+  monitors: [MonitorSnapshot],
+  fullscreenSpaceWindowIDs: Set<WindowID> = []
+) -> Set<WindowID> {
+  // On startup or restart every window is unseen; do not drop ordinary untitled fullscreen windows.
+  guard !previousWindowIDs.isEmpty else { return [] }
+  let physicalFrames = monitors.map(\.physicalFrame)
+  let windowsByProcess = Dictionary(grouping: windows) { $0.processID ?? -1 }
+  return Set(windows.compactMap { window in
+    guard !previousWindowIDs.contains(window.id),
+      window.title.isEmpty,
+      let processID = window.processID
+    else { return nil }
+    let hasSibling = (windowsByProcess[processID]?.contains { $0.id != window.id } ?? false)
+      || lastFocusedWindowByProcess[processID].map { $0 != window.id } == true
+    guard hasSibling else { return nil }
+    let matchesFullscreen = fullscreenSpaceWindowIDs.contains(window.id)
+      || physicalFrames.contains { fullscreenFrameMatches(window.frame, $0) }
+    return matchesFullscreen ? window.id : nil
+  })
+}
+
+/// Processes and window IDs for untitled full-display layer-0 windows inside a native fullscreen
+/// Space (such as WebKit's `WKFullScreenWindow` for HTML5 video while the host browser window stays
+/// visible on the desktop Space showing "Click to Exit Full Screen").
+func elementFullscreenCompanions(
+  cgWindows: [CGWindowRecord],
+  monitors: [MonitorSnapshot],
+  spaceObserver: SkyLightSpaceObserver = .live
+) -> (processIDs: Set<pid_t>, windowIDs: Set<WindowID>) {
+  let physicalFrames = monitors.map(\.physicalFrame)
+  guard !physicalFrames.isEmpty else { return ([], []) }
+  let candidates = cgWindows.filter { record in
+    record.layer == 0 && record.title.isEmpty
+      && physicalFrames.contains { fullscreenFrameMatches(record.frame, $0) }
+  }
+  guard !candidates.isEmpty else { return ([], []) }
+  let candidateIDs = Set(candidates.map { WindowID(rawValue: UInt64($0.id)) })
+  let inFullscreenSpace: Set<WindowID>
+  if let spaceWindows = spaceObserver.fullscreenWindowIDs(among: candidateIDs) {
+    inFullscreenSpace = spaceWindows
+  } else {
+    // Public fallback when SkyLight Space metadata is unavailable: an off-Space untitled
+    // full-display layer-0 window whose process also owns another layer-0 window.
+    let processesWithSiblingWindow = Set(
+      cgWindows
+        .filter { $0.layer == 0 && !candidateIDs.contains(WindowID(rawValue: UInt64($0.id))) }
+        .map(\.processID)
+    )
+    inFullscreenSpace = Set(
+      candidates
+        .filter { !$0.isOnscreen && processesWithSiblingWindow.contains($0.processID) }
+        .map { WindowID(rawValue: UInt64($0.id)) }
+    )
+  }
+  var processIDs: Set<pid_t> = []
+  var windowIDs: Set<WindowID> = []
+  for record in candidates {
+    let windowID = WindowID(rawValue: UInt64(record.id))
+    guard inFullscreenSpace.contains(windowID) else { continue }
+    processIDs.insert(record.processID)
+    windowIDs.insert(windowID)
+  }
+  return (processIDs, windowIDs)
+}
+
 func nativeFullscreenProcessIDs(
   cgWindows: [CGWindowRecord],
   monitors: [MonitorSnapshot]
@@ -377,11 +483,13 @@ func retainedNativeFullscreenProcessIDsByWindowID(
   observedProcessIDs: [WindowID: pid_t],
   fullscreenProcessIDs: Set<pid_t>,
   fullscreenSurfaceProcessIDs: [WindowID: pid_t] = [:],
+  confirmedFullscreenWindowIDs: Set<WindowID> = [],
   explicitlyRemovedWindowIDs: Set<WindowID>
 ) -> [WindowID: pid_t] {
   let detectedProcessIDs = Set(detectedWindowIDs.compactMap { observedProcessIDs[$0] })
   var retained = previous.filter {
     !detectedProcessIDs.contains($0.value) || fullscreenSurfaceProcessIDs[$0.key] == $0.value
+      || confirmedFullscreenWindowIDs.contains($0.key)
   }
   for windowID in detectedWindowIDs {
     if let processID = observedProcessIDs[windowID] {
@@ -391,7 +499,9 @@ func retainedNativeFullscreenProcessIDsByWindowID(
   // The window's own surface still covering a display holds it even while another
   // window of its app shows on the desktop.
   return retained.filter {
-    (fullscreenProcessIDs.contains($0.value) || fullscreenSurfaceProcessIDs[$0.key] == $0.value)
+    (fullscreenProcessIDs.contains($0.value)
+      || fullscreenSurfaceProcessIDs[$0.key] == $0.value
+      || confirmedFullscreenWindowIDs.contains($0.key))
       && !explicitlyRemovedWindowIDs.contains($0.key)
   }
 }
@@ -451,37 +561,40 @@ private func fullscreenSurfaceGroupMatches(
   _ physicalFrame: Rect,
   tolerance: Double = 2
 ) -> Bool {
-  let fullWidthSurfaces = surfaces.filter { surface in
-    abs(surface.frame.x - physicalFrame.x) <= tolerance
+  let hasOnscreenSurface = surfaces.contains(where: \.isOnscreen)
+  if surfaces.contains(where: {
+    fullscreenFrameMatches($0.frame, physicalFrame, tolerance: tolerance)
+      && ($0.isOnscreen || !hasOnscreenSurface)
+  }) {
+    return true
+  }
+
+  // Split-surface fullscreen (menu bar visible) only matches onscreen surfaces: apps also own
+  // offscreen menu-bar strips that would otherwise combine with an edge-to-edge tiled window.
+  // Offscreen split-surface fullscreen on a hidden Space relies on SkyLight Space metadata.
+  let onscreenFullWidthSurfaces = surfaces.filter { surface in
+    surface.isOnscreen
+      && abs(surface.frame.x - physicalFrame.x) <= tolerance
       && abs(surface.frame.width - physicalFrame.width) <= tolerance
       && surface.frame.y >= physicalFrame.y - tolerance
       && surface.frame.y + surface.frame.height
         <= physicalFrame.y + physicalFrame.height + tolerance
   }
   guard
-    fullWidthSurfaces.contains(where: {
+    onscreenFullWidthSurfaces.contains(where: {
       $0.frame.height >= physicalFrame.height * 0.8
     })
   else { return false }
 
   var coveredThrough = physicalFrame.y
-  for surface in fullWidthSurfaces.sorted(by: { $0.frame.y < $1.frame.y }) {
+  for surface in onscreenFullWidthSurfaces.sorted(by: { $0.frame.y < $1.frame.y }) {
     guard surface.frame.y <= coveredThrough + tolerance else { break }
     coveredThrough = max(
       coveredThrough,
       surface.frame.y + surface.frame.height
     )
   }
-  guard coveredThrough >= physicalFrame.y + physicalFrame.height - tolerance
-  else { return false }
-  if fullWidthSurfaces.contains(where: {
-    $0.isOnscreen
-      && ($0.title.isEmpty
-        || fullscreenFrameMatches($0.frame, physicalFrame))
-  }) {
-    return true
-  }
-  return !surfaces.contains(where: \.isOnscreen)
+  return coveredThrough >= physicalFrame.y + physicalFrame.height - tolerance
 }
 
 func fullscreenFrameMatches(
