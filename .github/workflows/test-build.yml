@@ -62,7 +62,7 @@ jobs:
 
               xattr -dr com.apple.quarantine /Applications/Defi.app
 
-          Each new build has a new signature, so macOS asks for Accessibility permission again. Remove the old Defi entry in System Settings > Privacy & Security > Accessibility before granting it.
+          Each new build has a new signature, so the permissions an earlier build had no longer apply, even where System Settings still shows them on. In System Settings > Privacy & Security, remove the old Defi entry with the minus button under both Accessibility and Screen & System Audio Recording, then quit and reopen Defi and allow both again. Without Screen Recording, swipes and the Overview fall back to moving the real windows, which is choppy, and the Overview shows no previews. Running defi status shows screenRecording=granted once it works.
           NOTES
           # Drafts have no tag lookup, so match every release on the tag by name.
           for id in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.tag_name == \"$tag\") | .id"); do
