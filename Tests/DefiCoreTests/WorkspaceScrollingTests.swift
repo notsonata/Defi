@@ -212,7 +212,9 @@ struct ScrollGestureSnapTests {
     free.scrollFocus = ScrollFocus(windowID: wid(2), centered: false, free: true)
     #expect(focusedColumnScrollTarget(workspace: free, viewport: viewport, settings: always).offset == 0.3)
     free.focusedColumn = 2
-    #expect(focusedColumnScrollTarget(workspace: free, viewport: viewport, settings: always).offset == 0.75)
+    #expect(focusedColumnScrollTarget(workspace: free, viewport: viewport, settings: always).offset == 0.3)
+    free.focusedColumn = 3
+    #expect(focusedColumnScrollTarget(workspace: free, viewport: viewport, settings: always).offset == 1.25)
 
     #expect(scrollGestureExtents(workspace: workspace(), viewport: viewport, settings: always)
       == [-0.25 ... -0.25, 0.25...0.25, 0.75...0.75, 1.25...1.25])

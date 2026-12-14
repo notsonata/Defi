@@ -97,9 +97,13 @@ public func focusedColumnScrollTarget(
   let pinned =
     recordedFocus.map { $0.pinned == true && selectedColumn?.windows.contains($0.windowID) == true }
     ?? false
+  // After a swipe, focus that moves to a column already partly on screen, as an app taking
+  // focus or a click, leaves the strip where the fingers left it.
+  let partlyInView = focusedRight > workspace.scrollOffset + 1e-9 && focusedLeft < workspace.scrollOffset + 1 - 1e-9
   let free =
-    recordedFocus.map { $0.free == true && selectedColumn?.windows.contains($0.windowID) == true }
-    ?? false
+    recordedFocus.map {
+      $0.free == true && (selectedColumn?.windows.contains($0.windowID) == true || partlyInView)
+    } ?? false
   let held = recordedFocus.flatMap { recorded in
     recorded.heldOffset.flatMap { held in
       if selectedColumn?.windows.contains(recorded.windowID) == true {

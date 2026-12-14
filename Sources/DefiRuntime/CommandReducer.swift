@@ -184,6 +184,8 @@ public func reduce(
     case .focusColumn(let direction):
       let index = try workspaceIndex(state.monitors[monitorIndex])
       if !state.monitors[monitorIndex].workspaces[index].columns.isEmpty {
+        // A key press brings the column it reaches into view, whatever a swipe left.
+        state.monitors[monitorIndex].workspaces[index].scrollFocus?.free = nil
         state.monitors[monitorIndex].workspaces[index].focusedLayer = .tiled
         let windows = tiledWindows(in: state.monitors[monitorIndex].workspaces[index], from: state.windows)
         try focusColumn(direction, in: &state.monitors[monitorIndex].workspaces[index],
