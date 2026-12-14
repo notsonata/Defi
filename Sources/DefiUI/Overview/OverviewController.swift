@@ -2161,7 +2161,7 @@ extension OverviewController: OverviewViewDelegate {
 
   /// Near a side of the panel, the row under the dragged window scrolls toward that side.
   private func activateHorizontalEdgeScroll(
-    for panel: OverviewPanel, point: NSPoint, projection: OverviewProjection
+    for panel: OverviewPanel, point: OverviewPoint, projection: OverviewProjection
   ) {
     let margin = 56.0
     let direction: Double =
@@ -2170,7 +2170,7 @@ extension OverviewController: OverviewViewDelegate {
       else { 0 }
     guard direction != 0,
       let workspace = projection.workspaces.first(where: {
-        Double(point.y) >= $0.frame.y && Double(point.y) < $0.frame.y + $0.frame.height
+        point.y >= $0.frame.y && point.y < $0.frame.y + $0.frame.height
       })
     else {
       horizontalEdgeScroll = nil
