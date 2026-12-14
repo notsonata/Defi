@@ -194,7 +194,7 @@ struct ScrollGestureSettings: View {
   }
 }
 
-/// `gesture_layout`: the desk layout puts every swipe on four fingers, split by direction.
+/// `gesture_layout`: the desk layout puts every swipe on one finger count, split by direction.
 @MainActor
 struct DeskGestureSettings: View {
   let model: DefiSettingsModel
@@ -206,11 +206,25 @@ struct DeskGestureSettings: View {
       Text("Desk").tag(GestureLayout.desk)
     } label: {
       SettingsInfoLabel(SettingsOption.gestureLayout.title, input.deskGestures
-        ? "Four fingers: left or right for columns, up for the Overview, down for the next window in the column."
+        ? "Left or right for columns, up for the Overview, down for the next window in the column."
         : "Set up the strip and Overview swipes one by one below.")
     }
       .settingsSearchTarget(.gestureLayout)
-    if input.deskGestures, let conflict = conflict(systemTrackpadSwipes(fingers: 4)) {
+    if input.deskGestures {
+      Picker(selection: Binding(
+        get: { input.deskGestureFingers },
+        set: { model.set(table: "input", key: "desk_gesture_fingers", value: String($0)) }
+      )) {
+        Text("Three fingers").tag(3)
+        Text("Four fingers").tag(4)
+      } label: {
+        SettingsInfoLabel(SettingsOption.deskGestureFingers.title,
+          "Three leaves four-finger swipes to macOS, for switching Spaces.")
+      }
+        .settingsSearchTarget(.deskGestureFingers)
+    }
+    if input.deskGestures, let conflict = conflict(systemTrackpadSwipes(fingers: input.deskGestureFingers),
+      fingers: input.deskGestureFingers) {
       HStack(alignment: .firstTextBaseline) {
         Label(conflict, systemImage: "exclamationmark.triangle")
           .font(.caption)
@@ -220,11 +234,14 @@ struct DeskGestureSettings: View {
     }
   }
 
-  private func conflict(_ system: (horizontal: Bool, vertical: Bool)) -> String? {
-    switch (system.horizontal, system.vertical) {
-    case (true, true): "macOS already uses four-finger swipes. Change them in More Gestures to use the desk layout."
-    case (true, false): "macOS already uses four-finger swipes left and right, so the strip does not move. Change them in More Gestures."
-    case (false, true): "macOS already uses four-finger swipes up and down, so the Overview and the column swipe stay off. Change them in More Gestures."
+  private func conflict(_ system: (horizontal: Bool, vertical: Bool), fingers: Int) -> String? {
+    let count = fingers == 3 ? "three" : "four"
+    // Three-finger drag, in Accessibility, takes both axes.
+    let place = fingers == 3 ? "More Gestures, or turn off three-finger drag in Accessibility › Pointer Control" : "More Gestures"
+    return switch (system.horizontal, system.vertical) {
+    case (true, true): "macOS already uses \(count)-finger swipes. Change them in \(place) to use the desk layout."
+    case (true, false): "macOS already uses \(count)-finger swipes left and right, so the strip does not move. Change them in More Gestures."
+    case (false, true): "macOS already uses \(count)-finger swipes up and down, so the Overview and the column swipe stay off. Change them in More Gestures."
     case (false, false): nil
     }
   }

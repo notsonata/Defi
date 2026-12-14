@@ -905,6 +905,7 @@ overview_gesture_fingers = 4
 green_button_maximizes = false
 drag_edge_scroll = true
 gesture_layout = "classic"
+desk_gesture_fingers = 3
 ```
 
 | Setting | Default | Values | Description |
@@ -924,7 +925,8 @@ gesture_layout = "classic"
 | `overview_gesture_fingers` | `4` | `3`, `4` | Fingers that swipe the Overview open and closed. |
 | `green_button_maximizes` | `false` | boolean | Gives the green title bar button of managed windows to Defi. See [Green button](#green-button). |
 | `drag_edge_scroll` | `true` | boolean | A file, text or other item dragged to a side edge of your screens steps the strip one column after 0.4 seconds, then another every 0.6 seconds while it stays. Edges shared with another display are left alone. |
-| `gesture_layout` | `"classic"` | `"classic"`, `"desk"` | `"desk"` puts every swipe on four fingers: sideways for the strip, up for the Overview, down for the column's next window. See [Desk gesture layout](#desk-gesture-layout). |
+| `gesture_layout` | `"classic"` | `"classic"`, `"desk"` | `"desk"` puts every swipe on `desk_gesture_fingers` fingers: sideways for the strip, up for the Overview, down for the column's next window. See [Desk gesture layout](#desk-gesture-layout). |
+| `desk_gesture_fingers` | `3` | `3`, `4` | Fingers for the desk layout's swipes. `3` leaves four-finger swipes to macOS, so it can switch Spaces and full screen apps. |
 
 Pointer-driven focus never moves the pointer, and CLI commands and native app
 focus changes never do either, so the two options can run together without
@@ -1052,14 +1054,14 @@ When `scroll_gestures = true` and `scroll_gesture_fingers` equals
 `overview_gesture_fingers`, those swipes up and down switch workspaces, and the
 Overview swipe does nothing until one of them uses another number of fingers.
 Neither setting is rejected, so changing one never invalidates the other. The
-[desk gesture layout](#desk-gesture-layout) is the exception: it shares four
+[desk gesture layout](#desk-gesture-layout) is the exception: it shares its
 fingers between both on purpose.
 
 ### Desk gesture layout
 
-`gesture_layout = "desk"` sets up the four-finger swipes in one step, whatever
-`overview_gesture`, `overview_gesture_fingers` and `scroll_gestures` say. They
-need no modifier:
+`gesture_layout = "desk"` sets up swipes with `desk_gesture_fingers` fingers,
+three by default, in one step, whatever `overview_gesture`,
+`overview_gesture_fingers` and `scroll_gestures` say. They need no modifier:
 
 - **Left or right** moves the strip, as [Scroll gestures](#scroll-gestures)
   describes, with `scroll_gesture_speed`, `scroll_gesture_snap` and `haptics`.
@@ -1078,12 +1080,18 @@ need no modifier:
   window does nothing. While the Overview is open, down closes it instead.
 
 The first 16 points of a swipe pick its axis, and a vertical swipe then goes up
-or down by its direction. Workspaces have no four-finger swipe in this layout:
+or down by its direction. Workspaces have no swipe in this layout:
 the Overview and the workspace keys reach them. Two-finger scrolls and the
 mouse wheel keep what `scroll_gestures`, `scroll_gesture_fingers` and
 `scroll_gesture_modifier` give them in the classic layout. macOS's own
-four-finger swipes in System Settings › Trackpad › More Gestures still win:
+swipes with the same fingers in System Settings › Trackpad › More Gestures
+still win, as does three-finger drag in Accessibility › Pointer Control:
 Settings shows a button to change them while they do.
+
+With three fingers, set Swipe between pages to two fingers, and App Exposé and
+Mission Control to four fingers or off. Swipe between full-screen applications
+can then keep four fingers: macOS moves between the desktop and full screen
+Spaces on four, and Defi's swipes stay on three.
 
 ## Mouse reordering
 
@@ -1616,6 +1624,7 @@ overview_gesture_fingers = 4
 green_button_maximizes = false
 drag_edge_scroll = true
 gesture_layout = "classic"
+desk_gesture_fingers = 3
 
 [menu_bar]
 enabled = true

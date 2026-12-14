@@ -247,6 +247,7 @@ extension Daemon {
       || previous.input.overviewGestureActive != next.input.overviewGestureActive
       || previous.input.overviewGestureFingers != next.input.overviewGestureFingers
       || previous.input.gestureLayout != next.input.gestureLayout
+      || previous.input.deskGestureFingers != next.input.deskGestureFingers
       || previous.input.deskGestures && previous.input.haptics != next.input.haptics
       || previous.overview.pinchZoom != next.overview.pinchZoom
   }

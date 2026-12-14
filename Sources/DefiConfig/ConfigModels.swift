@@ -34,8 +34,10 @@ public struct InputConfig: Codable, Equatable, Sendable {
   public var greenButtonMaximizes: Bool
   /// A dragged file or text resting at a side edge of the screens steps the strip a column.
   public var dragEdgeScroll: Bool
-  /// `desk` puts the strip, the Overview and the column's windows on four-finger swipes.
+  /// `desk` puts the strip, the Overview and the column's windows on one finger count's swipes.
   public var gestureLayout: GestureLayout
+  /// Three or four: the desk layout's swipes. Three leaves four-finger swipes to macOS Spaces.
+  public var deskGestureFingers: Int
 
   public init(
     focusFollowsMouse: Bool = false,
@@ -53,7 +55,8 @@ public struct InputConfig: Codable, Equatable, Sendable {
     overviewGestureFingers: Int = 4,
     greenButtonMaximizes: Bool = false,
     dragEdgeScroll: Bool = true,
-    gestureLayout: GestureLayout = .classic
+    gestureLayout: GestureLayout = .classic,
+    deskGestureFingers: Int = 3
   ) {
     self.focusFollowsMouse = focusFollowsMouse
     self.focusFollowsMouseMaxScrollAmount = focusFollowsMouseMaxScrollAmount
@@ -71,13 +74,14 @@ public struct InputConfig: Codable, Equatable, Sendable {
     self.greenButtonMaximizes = greenButtonMaximizes
     self.dragEdgeScroll = dragEdgeScroll
     self.gestureLayout = gestureLayout
+    self.deskGestureFingers = deskGestureFingers
   }
 
   public var deskGestures: Bool { gestureLayout == .desk }
-  /// The desk layout splits the vertical axis by direction, so both swipes share four fingers.
+  /// The desk layout splits the vertical axis by direction, so both swipes share its fingers.
   public var stripSwipesActive: Bool { scrollGestures || deskGestures }
-  public var stripSwipeFingers: Int { deskGestures ? 4 : scrollGestureFingers }
-  public var overviewSwipeFingers: Int { deskGestures ? 4 : overviewGestureFingers }
+  public var stripSwipeFingers: Int { deskGestures ? deskGestureFingers : scrollGestureFingers }
+  public var overviewSwipeFingers: Int { deskGestures ? deskGestureFingers : overviewGestureFingers }
   /// Swipes that move the strip keep their vertical axis for the workspaces.
   public var overviewSwipesMoveStrip: Bool {
     !deskGestures && scrollGestures && scrollGestureFingers == overviewGestureFingers
@@ -102,6 +106,7 @@ public struct InputConfig: Codable, Equatable, Sendable {
     case greenButtonMaximizes = "green_button_maximizes"
     case dragEdgeScroll = "drag_edge_scroll"
     case gestureLayout = "gesture_layout"
+    case deskGestureFingers = "desk_gesture_fingers"
   }
 
   public init(from decoder: Decoder) throws {
@@ -123,6 +128,7 @@ public struct InputConfig: Codable, Equatable, Sendable {
     greenButtonMaximizes = try values.decode(.greenButtonMaximizes, default: d.greenButtonMaximizes)
     dragEdgeScroll = try values.decode(.dragEdgeScroll, default: d.dragEdgeScroll)
     gestureLayout = try values.decode(.gestureLayout, default: d.gestureLayout)
+    deskGestureFingers = try values.decode(.deskGestureFingers, default: d.deskGestureFingers)
   }
 }
 

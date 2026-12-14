@@ -159,6 +159,7 @@ struct ConfigTests {
     ("[input]\nscroll_gesture_speed = 0", .invalidValue("input.scroll_gesture_speed")),
     ("[input]\nscroll_gesture_fingers = 5", .invalidValue("input.scroll_gesture_fingers")),
     ("[input]\noverview_gesture_fingers = 2", .invalidValue("input.overview_gesture_fingers")),
+    ("[input]\ndesk_gesture_fingers = 2", .invalidValue("input.desk_gesture_fingers")),
     ("[input]\nscroll_gesture_modifier = \"none\"", .invalidValue("input.scroll_gesture_modifier")),
     ("[input]\nscroll_gesture_speed = 5.0", .invalidValue("input.scroll_gesture_speed")),
     ("[layout]\nouter_top_gap = 257", .invalidValue("layout.outer_top_gap")),
@@ -285,10 +286,12 @@ struct ConfigTests {
     #expect(InputConfig(scrollGestures: false, scrollGestureFingers: 3, overviewGesture: true,
       overviewGestureFingers: 3).overviewGestureActive)
     #expect(Config().input.gestureLayout == .classic)
-    // The desk layout shares four fingers between the strip and the Overview, whatever the rest says.
+    // The desk layout shares its fingers between the strip and the Overview, whatever the rest says.
     let desk = try Config.decode(Data("[input]\ngesture_layout = \"desk\"\nscroll_gesture_fingers = 2".utf8)).input
     #expect(desk.gestureLayout == .desk && desk.stripSwipesActive && desk.overviewGestureActive)
-    #expect(desk.stripSwipeFingers == 4 && desk.overviewSwipeFingers == 4 && !desk.overviewSwipesMoveStrip)
+    #expect(desk.stripSwipeFingers == 3 && desk.overviewSwipeFingers == 3 && !desk.overviewSwipesMoveStrip)
+    let four = try Config.decode(Data("[input]\ngesture_layout = \"desk\"\ndesk_gesture_fingers = 4".utf8)).input
+    #expect(four.stripSwipeFingers == 4 && four.overviewSwipeFingers == 4)
     #expect(!InputConfig().stripSwipesActive && InputConfig(scrollGestureFingers: 3).stripSwipeFingers == 3)
     #expect(!config.overview.windowPreviews)
     #expect(config.workspaces.showNameOnSwitch && !Config().workspaces.showNameOnSwitch)
