@@ -375,6 +375,10 @@ final class RibbonProxyPresenter {
     // out): drawn as a still from its old picture, it lingered over the reflow.
     let onScreenIDs = Set(onScreen.map(\.id))
     let closed = managedWindowIDs.isEmpty ? [] : knownManaged.intersection(onScreenIDs).subtracting(managed)
+    // A window list read during a Space change can miss most managed windows: drawn as
+    // closing, they all faded out and came back at landing. The real windows move instead.
+    let kept = knownManaged.intersection(onScreenIDs).intersection(managed)
+    if closed.count >= 3, closed.count > kept.count { return fallback("window-list-gap") }
     knownManaged = managedWindowIDs.isEmpty ? knownManaged.union(managed)
       : knownManaged.intersection(onScreenIDs).union(managed)
     // Radii arrive for visible windows only and are kept for later entries; closed ones go.
