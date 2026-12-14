@@ -51,6 +51,8 @@ final class OverviewPanel {
   private var invalidatedSurfaceWindowIDs = Set<WindowID>()
   private var surfaceGeneration: UInt64 = 0
   var openingTransitionChanged: ((String) -> Void)?
+  /// The opening zoom landed and its cards show their titles; the panel draws them again.
+  var surfaceCardsRevealed: (() -> Void)?
   private var openingTransitionInProgress = false {
     // Captures and window reads load the WindowServer that composites the zoom.
     didSet {
@@ -286,7 +288,35 @@ final class OverviewPanel {
       }
       CATransaction.commit()
       surfaceTask = nil
+      revealCardsUnderSurfaceScene()
     }
+  }
+
+  /// Fades the landed zoom out over its cards, so they show their titles at once. The scene
+  /// stays for a zoom back and shows again when one starts.
+  private func revealCardsUnderSurfaceScene() {
+    guard let scene = surfaceScene, !scene.nativeFrames.isEmpty else { return }
+    let ids = Set(scene.nativeFrames.keys)
+    invalidatedSurfaceWindowIDs.formUnion(ids)
+    view.suppressedSurfaceWindowIDs.subtract(ids)
+    let fade = CABasicAnimation(keyPath: "opacity")
+    fade.fromValue = scene.layer.opacity
+    fade.duration = 0.1
+    fade.preferredFrameRateRange = overviewAnimationFrameRate
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    scene.layer.opacity = 0
+    scene.layer.add(fade, forKey: "overview-scene-reveal")
+    CATransaction.commit()
+    surfaceCardsRevealed?()
+  }
+
+  private func showSurfaceScene(_ scene: OverviewSurfaceScene) {
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    scene.layer.removeAnimation(forKey: "overview-scene-reveal")
+    scene.layer.opacity = 1
+    CATransaction.commit()
   }
 
   func setFilterDimmed(_ ids: Set<WindowID>, animated: Bool) {
@@ -300,6 +330,7 @@ final class OverviewPanel {
       surfaceScene.matchesNativeFrames(screen: screen) else { return false }
     view.suppressedSurfaceWindowIDs = Set(surfaceScene.nativeFrames.keys)
     rootView.layer?.addSublayer(surfaceScene.layer)
+    showSurfaceScene(surfaceScene)
     progressChase.reset(to: 1)
     closingVerified = true
     return true
@@ -314,6 +345,14 @@ final class OverviewPanel {
     surfaceScene.animate(opening: true, duration: duration, fromRest: false, spring: spring)
     MotionSignpost.span("overview-zoom", duration)
     fadeGlass(to: 1, duration: duration, spring: spring)
+    let generation = surfaceGeneration
+    surfaceTask?.cancel()
+    surfaceTask = Task { [weak self] in
+      do { try await Task.sleep(for: .seconds(duration)) } catch { return }
+      guard !Task.isCancelled, let self, surfaceGeneration == generation else { return }
+      surfaceTask = nil
+      revealCardsUnderSurfaceScene()
+    }
   }
 
   /// Captures load the WindowServer that composites the closing zoom: none start until it lands.
@@ -347,6 +386,7 @@ final class OverviewPanel {
     let generation = surfaceGeneration
     view.suppressedSurfaceWindowIDs = Set(surfaceScene.nativeFrames.keys)
     rootView.layer?.addSublayer(surfaceScene.layer)
+    showSurfaceScene(surfaceScene)
     surfaceScene.animate(opening: false, duration: duration, lead: lead, fromRest: fromRest, spring: spring)
     MotionSignpost.span("overview-zoom", duration, after: lead)
     holdCaptures(for: duration + lead)
@@ -503,7 +543,7 @@ final class OverviewPanel {
       cancelSurfaceTransition(reason: "projection-changed")
       // The cards gain their titles below: the zoom's pictures dissolve instead of popping.
       let fade = CABasicAnimation(keyPath: "opacity")
-      fade.fromValue = 1
+      fade.fromValue = sceneLayer.opacity
       fade.duration = 0.1
       fade.preferredFrameRateRange = overviewAnimationFrameRate
       CATransaction.begin()

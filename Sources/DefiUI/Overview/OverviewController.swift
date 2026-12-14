@@ -336,6 +336,10 @@ public final class OverviewController: NSObject {
       panel.openingTransitionChanged = { [weak self] event in
         self?.recordOpeningTransition(event, monitorID: monitorID)
       }
+      panel.surfaceCardsRevealed = { [weak self] in
+        guard let self, isOpen else { return }
+        updatePanels(scheduleCaptures: false, only: monitorID)
+      }
       panel.view.filterField.onAction = { [weak self] action in
         self?.handleKey(action)
       }
