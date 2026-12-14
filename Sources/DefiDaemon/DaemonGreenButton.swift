@@ -44,7 +44,9 @@ extension Daemon {
       state.location(containing: windowID) != nil,
       window.floating != action.expectsTiled
     else { return }
-    _ = handle("focus-window-id \(windowID.rawValue)")
+    // Focusing the window it already shows ran a motion of its own before the float began.
+    let selected = state.monitorID(containing: windowID).flatMap { state.selectedWindowID(on: $0) }
+    if selected != windowID { _ = handle("focus-window-id \(windowID.rawValue)") }
     _ = handle("toggle-floating")
   }
 }
