@@ -408,6 +408,7 @@ final class RibbonProxyPresenter {
       first, _ in first
     }
 
+    let selectedDepth = selectedWindowID.flatMap { depth[$0] } ?? 0
     let previous = presenting ? windowLayers.mapValues { ($0.presentation() ?? $0).frame } : [:]
     let droppingID: WindowID? = if case .dropping(let id) = drag { id } else { nil }
     let droppingShadowOpacity: Float? = droppingID.flatMap { id in
@@ -563,7 +564,8 @@ final class RibbonProxyPresenter {
         layer.zPosition = -1
       } else if window.pinned {
         layer.zPosition = 150_000
-      } else if window.floats {
+      } else if window.floats, selected || stacked >= selectedDepth {
+        // Above the strip only where it is above it on screen: one a tiled window covers stays covered.
         layer.zPosition = 120_000 + (selected ? 10_000 : stacked)
       } else if selected {
         layer.zPosition = 100_000
