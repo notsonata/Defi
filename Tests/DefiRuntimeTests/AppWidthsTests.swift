@@ -47,6 +47,17 @@ struct AppWidthsTests {
   }
 
   @Test
+  func `A floating window that tiles takes the app's remembered width`() throws {
+    var state = makeState()
+    state.appWidths["com.example.editor"] = .pixels(912)
+    try discoverWindow(
+      window(6, app: "com.example.Editor"), decision: RuleDecision(floating: true), state: &state)
+    #expect(state.monitors[0].workspaces[0].columns.isEmpty)
+    try reduce(.toggleFloating, on: monitorID, state: &state)
+    #expect(state.monitors[0].workspaces[0].columns.first?.width == .pixels(912))
+  }
+
+  @Test
   func `Recording the same width again changes nothing`() throws {
     var state = makeState()
     try discoverWindow(window(5, app: "app"), decision: RuleDecision(), state: &state)

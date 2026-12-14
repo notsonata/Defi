@@ -300,7 +300,12 @@ func reclassifyAutomaticWindow(
       )
     }
   } else {
-    insertNewWindow(windowID, into: &workspace, settings: state.layout(on: location.monitorID))
+    let settings = state.layout(on: location.monitorID)
+    insertNewWindow(
+      windowID,
+      width: state.openingColumnWidth(
+        appID: state.windows[windowID]?.appID ?? "", ruleWidth: nil, defaultWidth: settings.defaultColumnWidth),
+      into: &workspace, settings: settings)
   }
   if wasFocused {
     workspace.focusedLayer = .tiled
