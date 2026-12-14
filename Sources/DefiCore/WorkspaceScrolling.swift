@@ -120,7 +120,8 @@ public func focusedColumnScrollTarget(
   if let held {
     offset = held
   } else if free {
-    offset = revealed
+    // Where the fingers left the strip, even with the column partly out of view.
+    offset = min(max(workspace.scrollOffset, min(minimumScroll, 0)), max(maximumScroll, maxContentScroll))
   } else if pinned || settings.centerFocusedColumn == .always
     || (settings.alwaysCenterSingleColumn && workspace.columns.count - pinnedColumns.count == 1)
   {
@@ -431,8 +432,8 @@ public struct ScrollGestureSnapRests: Sendable {
 
 /// Where an unsnapped scroll gesture released at `projected` rests: there, within the strip,
 /// with focus on the column fully in view nearest the middle, the one further in the
-/// gesture's direction (from `current`) on a tie. When none is fully in view, the strip
-/// slides just enough to show the nearest one. Offsets are in strip widths.
+/// gesture's direction (from `current`) on a tie. Nothing is pulled into view, except beside
+/// a pinned column. Offsets are in strip widths.
 public func scrollGestureFreeRest(
   workspace: Workspace,
   viewport: Rect,
@@ -498,12 +499,12 @@ public struct ScrollGestureFreeRests: Sendable {
   public func rest(current: Double, projected: Double) -> (column: Int, offset: Double, focus: ScrollFocus?)? {
     guard let column = column(current: current, projected: projected) else { return nil }
     let wanted = min(max(projected, range.lowerBound), range.upperBound)
-    let extent = extents[column]
     let rows = workspace.columns[column]
     let windowID = rows.windows.indices.contains(rows.focusedWindow) ? rows.windows[rows.focusedWindow] : nil
-    let offset = clearingPinnedEdge(
-      min(max(wanted, extent.lowerBound), extent.upperBound), columns: workspace.columns,
-      widths: widths, keeping: column)
+    // Beside a pinned column the strip still shows one column whole, so none straddles its edge.
+    let extent = extents[column]
+    let placed = pinned.isEmpty ? wanted : min(max(wanted, extent.lowerBound), extent.upperBound)
+    let offset = clearingPinnedEdge(placed, columns: workspace.columns, widths: widths, keeping: column)
     return (column, offset, windowID.map { ScrollFocus(windowID: $0, centered: false, free: true) })
   }
 }

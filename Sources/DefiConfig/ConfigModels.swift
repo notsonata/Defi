@@ -50,7 +50,7 @@ public struct InputConfig: Codable, Equatable, Sendable {
     scrollGestureModifier: String? = nil,
     scrollGestureFingers: Int = 2,
     scrollGestureSpeed: Double = 1,
-    scrollGestureSnap: Bool = true,
+    scrollGestureSnap: Bool = false,
     swipeRelease: SwipeRelease = .direction,
     haptics: Bool = true,
     overviewGesture: Bool = false,
