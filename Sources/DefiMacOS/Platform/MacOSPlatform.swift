@@ -317,7 +317,7 @@ public final class MacOSPlatform {
       if let frame = native[id], windowProxyVisibleOverlap(frame, viewport) > 1.01,
         logical.map({ abs($0.y - frame.y) < 40 }) ?? true {
         return RibbonProxyWindow(id: id, appID: window.appID, processID: processID, from: frame, to: frame,
-          pinned: pinnedWindowIDs.contains(id))
+          pinned: pinnedWindowIDs.contains(id), floats: layoutFloatingWindowIDs.contains(id))
       }
       // Parked at a corner, its native y is the display's bottom: the ribbon place is logical.
       guard let logical else { return nil }

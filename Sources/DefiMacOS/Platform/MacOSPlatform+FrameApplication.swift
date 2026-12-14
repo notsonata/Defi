@@ -819,8 +819,10 @@ extension MacOSPlatform {
     for (id, window) in windows where !moving.contains(id) && !nativeFullscreenWindowIDs.contains(id) {
       guard let processID = window.processID, let frame = observed[id],
         windowProxyVisibleOverlap(frame, viewport) > 1.01 else { continue }
+      // A floating window stays above the strip that slides beneath it, as it is on screen.
       proxies.append(RibbonProxyWindow(id: id, appID: window.appID, processID: processID,
-        from: frame, to: frame, pinned: pinnedWindowIDs.contains(id)))
+        from: frame, to: frame, pinned: pinnedWindowIDs.contains(id),
+        floats: layoutFloatingWindowIDs.contains(id)))
     }
     let plannedTargets = Dictionary(planned.map { ($0.id, $0.to) }) { first, _ in first }
     let targets = Dictionary(native.compactMap { assignment -> (WindowID, Rect)? in
