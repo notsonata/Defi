@@ -34,7 +34,7 @@ struct SimulatedDaemonJourneyTests {
 
   @Test @NavigationActor
   func `Window drag previews drop targets while held and commits once on release`() async throws {
-    try await withDesktop(config: "[layout]\ndefault_column_width = 0.3\ngaps = 8\n[workspaces]\nnames = [\"a\", \"b\"]\n") { desktop in
+    try await withDesktop(config: "[input]\ndrag_to_float = false\n[layout]\ndefault_column_width = 0.3\ngaps = 8\n[workspaces]\nnames = [\"a\", \"b\"]\n") { desktop in
       try desktop.run("workspace a")
       let a = desktop.openWindow(), b = desktop.openWindow(), c = desktop.openWindow()
       try desktop.run("focus-column first")

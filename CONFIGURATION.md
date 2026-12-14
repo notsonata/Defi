@@ -1117,6 +1117,8 @@ everything once to put it there.
   otherwise sit partly off screen.
 - A stack the window cannot fit in gets a red outline, and dropping there
   changes nothing.
+- With `drag_to_float` on, as it is by default, a drop in the middle of a display
+  floats the window instead, so stacking by drag needs `drag_to_float = false`.
 
 Without the overlay, the outline and preview are missing but the drop behaves
 the same. Resizing a window changes its width, never the order. Dragging a
