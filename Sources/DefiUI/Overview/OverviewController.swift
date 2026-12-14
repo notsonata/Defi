@@ -53,6 +53,9 @@ public final class OverviewController: NSObject {
   private let scheduleAfter: @MainActor (TimeInterval, @escaping @MainActor () -> Void) -> Void
   private var drag: OverviewDrag?
   private var edgeScroll: (monitorID: MonitorID, direction: Double, lastTime: CFTimeInterval)?
+  private var horizontalEdgeScroll: (
+    monitorID: MonitorID, workspaceID: WorkspaceID, direction: Double, lastTime: CFTimeInterval
+  )?
   public private(set) var sessionGeneration: UInt64 = 0
   private var windowPreviewsEnabled = false
   private var surfaceWindowIDs = Set<WindowID>()
@@ -560,6 +563,7 @@ public final class OverviewController: NSObject {
     {
       self.drag = nil
       edgeScroll = nil
+      horizontalEdgeScroll = nil
     }
     var viewportTargets: [MonitorID: OverviewViewport] = [:]
     if drag == nil, let windowID = selection?.windowID,
@@ -785,6 +789,7 @@ public final class OverviewController: NSObject {
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.22 + OverviewPanel.wallpaperFadeDuration + 0.1, execute: expiry)
     sessionGeneration &+= 1
     edgeScroll = nil
+    horizontalEdgeScroll = nil
     drag = nil
     alignSelectionOnNextUpdate = false
     previewTask?.cancel()
@@ -1710,7 +1715,9 @@ public final class OverviewController: NSObject {
     let started = CACurrentMediaTime()
     let view = panels[monitorID]?.view
     let rendersBefore = view?.renderCount ?? 0
-    let edgeScrolled = advanceEdgeScroll(on: monitorID, now: started)
+    let verticalEdgeScrolled = advanceEdgeScroll(on: monitorID, now: started)
+    let horizontalEdgeScrolled = advanceHorizontalEdgeScroll(on: monitorID, now: started)
+    let edgeScrolled = verticalEdgeScrolled || horizontalEdgeScrolled
     let pinched = advancePinch(on: monitorID, interval: link.targetTimestamp - link.timestamp)
     let geometryChanged = pendingViewportFrames.remove(monitorID) != nil
       || edgeScrolled
@@ -1932,6 +1939,7 @@ extension OverviewController: OverviewViewDelegate {
   func overviewView(_ view: OverviewView, endedDraggingAt screenPoint: NSPoint) {
     guard isOpen, !selectionCommitPending, let drag else { return }
     edgeScroll = nil
+    horizontalEdgeScroll = nil
     self.drag = nil
     updatePanels()
     guard let target = drag.target else { return }
@@ -2096,10 +2104,12 @@ extension OverviewController: OverviewViewDelegate {
       drag.target = overviewDropTarget(at: point, sourceWindowID: drag.windowID, projection: projection, snapshot: snapshot)
       drag.targetMonitorID = panel.monitorID
       activateEdgeScroll(for: panel, localY: point.y)
+      activateHorizontalEdgeScroll(for: panel, point: point, projection: projection)
     } else {
       drag.target = nil
       drag.targetMonitorID = nil
       edgeScroll = nil
+      horizontalEdgeScroll = nil
     }
     self.drag = drag
     updatePanels()
@@ -2144,6 +2154,49 @@ extension OverviewController: OverviewViewDelegate {
     viewport.workspaceOffset = min(
       max(viewport.workspaceOffset + step, Double(-activeIndex)),
       Double(monitor.workspaces.count - activeIndex - 1)
+    )
+    viewports[monitorID] = viewport
+    return true
+  }
+
+  /// Near a side of the panel, the row under the dragged window scrolls toward that side.
+  private func activateHorizontalEdgeScroll(
+    for panel: OverviewPanel, point: NSPoint, projection: OverviewProjection
+  ) {
+    let margin = 56.0
+    let direction: Double =
+      if point.x < margin { -1 }
+      else if point.x > panel.view.bounds.width - margin { 1 }
+      else { 0 }
+    guard direction != 0,
+      let workspace = projection.workspaces.first(where: {
+        Double(point.y) >= $0.frame.y && Double(point.y) < $0.frame.y + $0.frame.height
+      })
+    else {
+      horizontalEdgeScroll = nil
+      return
+    }
+    if let scroll = horizontalEdgeScroll, scroll.monitorID == panel.monitorID,
+      scroll.workspaceID == workspace.workspaceID, scroll.direction == direction
+    { return }
+    horizontalEdgeScroll = (panel.monitorID, workspace.workspaceID, direction, CACurrentMediaTime())
+    requestViewportFrame(on: panel.monitorID)
+  }
+
+  private func advanceHorizontalEdgeScroll(on monitorID: MonitorID, now: CFTimeInterval) -> Bool {
+    guard let scroll = horizontalEdgeScroll, scroll.monitorID == monitorID else { return false }
+    horizontalEdgeScroll?.lastTime = now
+    guard var viewport = viewports[monitorID],
+      let monitor = snapshot?.monitors.first(where: { $0.id == monitorID }),
+      let workspace = monitor.workspaces.first(where: { $0.id == scroll.workspaceID }),
+      let maximumOffset = maximumHorizontalOffset(for: scroll.workspaceID, on: monitor)
+    else { return false }
+    viewportAnimations[monitorID] = nil
+    projectionAnimations[monitorID] = nil
+    let current = viewport.horizontalOffsets[scroll.workspaceID] ?? workspace.scrollOffset
+    let step = scroll.direction * overviewEdgeScrollSpeed * min(now - scroll.lastTime, 0.05)
+    viewport.horizontalOffsets[scroll.workspaceID] = overviewHorizontalOffset(
+      current + step, from: current, maximum: maximumOffset
     )
     viewports[monitorID] = viewport
     return true
