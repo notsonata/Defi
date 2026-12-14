@@ -626,7 +626,7 @@ extension Daemon {
       overviewEditedMonitorIDs.formUnion([sourceMonitorID, result.monitorID])
       overviewFloatingFrameWriteIDs.formUnion(result.floatingFrameUpdates.keys)
       platform.recordPerformanceTrace(
-        "overview-drop window=\(windowID.rawValue) focus=\(result.focusedWindowID.map { String($0.rawValue) } ?? "none")")
+        "overview-drop window=\(windowID.rawValue) focus=\(result.focusedWindowID.rawValue)")
       persistTopology()
       updateMenuBar()
       updateOverviewIfOpen()
