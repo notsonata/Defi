@@ -15,9 +15,10 @@ extension Daemon {
     appWidthsSaveWorkItem?.cancel()
     let widths = state.appWidths
     let url = Self.appWidthsURL(beside: topologyStore.url)
-    let item = DispatchWorkItem { [weak self] in
+    let operation: @Sendable () -> Void = { [weak self] in
       self?.writeAppWidths(widths, to: url)
     }
+    let item = DispatchWorkItem(block: operation)
     appWidthsSaveWorkItem = item
     topologySaveQueue.asyncAfter(deadline: .now() + Self.topologySaveDebounce, execute: item)
   }
