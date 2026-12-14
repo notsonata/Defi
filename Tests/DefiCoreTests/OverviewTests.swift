@@ -204,9 +204,9 @@ struct OverviewTests {
     ))
     #expect(tiled.frame.x > projection.workspaces[0].visibleFrame.x)
     #expect(tiled.frame.x < projection.workspaces[0].visibleFrame.x + ribbon.width / 4)
-    #expect(floating.frame.x == projection.workspaces[0].visibleFrame.x + 200 * ribbon.height / monitorFrame.height)
-    #expect(floating.frame.y == ribbon.y + 100 * ribbon.height / monitorFrame.height)
-    #expect(floating.frame.width / floating.frame.height == 2)
+    #expect(floating.frame.x >= tiled.frame.x + tiled.frame.width, "Floating windows follow the strip")
+    #expect(floating.frame.y == tiled.frame.y)
+    #expect(abs(floating.frame.width / floating.frame.height - 2) < 1e-9)
     let zoomed = project(makeSnapshot(workspaces: [workspace]), bounds: bounds, zoom: 0.25)
     #expect(zoomed.workspaces[0].frame.height == 136, "Zoom scales the ribbon")
   }

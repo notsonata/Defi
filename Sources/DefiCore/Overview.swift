@@ -457,21 +457,21 @@ public func projectOverview(
       }
     }
 
+    // Floating windows line up after the strip as cards of their own, as Mission Control
+    // shows every window, instead of hovering over the strip at their desktop place.
+    let gap = layout.innerHorizontalGap * contentScale
+    let top = visibleFrame.y + layout.outerTopGap * contentScale
+    let tallest = max(visibleFrame.height - (layout.outerTopGap + layout.outerBottomGap) * contentScale, 1)
+    var nextX = tiledFrames.values
+      .map { transform($0, from: sourceViewport, to: tiledTarget, scale: contentScale) }
+      .map { $0.x + $0.width + gap }.max()
+      ?? visibleFrame.x + layout.outerLeftGap * contentScale
     for windowID in originalWorkspace.floatingWindows {
       guard let frame = snapshot.floatingFrames[windowID] ?? snapshot.windows[windowID]?.frame
       else { continue }
-      let localFrame = Rect(
-        x: frame.x - monitorFrame.x,
-        y: frame.y - monitorFrame.y,
-        width: frame.width,
-        height: frame.height
-      )
-      let projectedFrame = Rect(
-        x: visibleFrame.x + localFrame.x * contentScale,
-        y: visibleFrame.y + localFrame.y * contentScale,
-        width: localFrame.width * contentScale,
-        height: localFrame.height * contentScale
-      )
+      let fit = min(contentScale, tallest / max(frame.height, 1))
+      let projectedFrame = Rect(x: nextX, y: top, width: frame.width * fit, height: frame.height * fit)
+      nextX += projectedFrame.width + gap
       guard includeOffscreenContent || projectedFrame.intersects(workspaceFrame) else { continue }
       let isFullscreen = snapshot.nativeFullscreenWindowIDs.contains(windowID)
       projectedWindows.append(
