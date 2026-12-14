@@ -44,6 +44,9 @@ extension Daemon {
     guard let rests = ScrollGestureSnapRests(workspace: workspace, viewport: viewport, windows: windows,
         settings: state.layout, rest: workspace.targetScrollOffset),
       let next = rests.adjacent(direction),
+      // A full screen app's placeholder ends the strip here: stepping onto it took the drag
+      // into that app's Space.
+      !workspace.columns[next.column].windows.contains(where: state.nativeFullscreenWindowIDs.contains),
       settleScrollGesture(monitorID: monitorID, workspaceID: workspace.id, column: next.column,
         offset: next.offset, focus: next.focus, state: &state)
     else { return }

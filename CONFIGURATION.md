@@ -897,7 +897,7 @@ scroll_gestures = false
 # scroll_gesture_modifier = "ctrl+alt"
 scroll_gesture_fingers = 2
 scroll_gesture_speed = 1.0
-scroll_gesture_snap = true
+scroll_gesture_snap = false
 swipe_release = "direction"
 haptics = true
 overview_gesture = false
@@ -918,14 +918,14 @@ desk_gesture_fingers = 3
 | `scroll_gestures` | `false` | boolean | Moves the strip with trackpad swipes, and with the mouse wheel while the modifier is held. |
 | `scroll_gesture_modifier` | `mod` | modifiers like `mod`, or `"none"` | Modifier held to start a swipe. `"none"` needs three or four fingers and turns the mouse wheel off. |
 | `scroll_gesture_fingers` | `2` | `2`, `3`, `4` | Fingers that swipe the strip. Two-finger swipes are scrolls, so they need the modifier. |
-| `scroll_gesture_snap` | `true` | boolean | Settles a sideways swipe on a column. `false` leaves the strip where the swipe stops. |
+| `scroll_gesture_snap` | `false` | boolean | `true` settles a sideways swipe on a column. `false` leaves the strip where the swipe and its momentum stop, without pulling a window onto the screen. |
 | `swipe_release` | `"direction"` | `"nearest"`, `"direction"` | How a swipe picks where to settle. `"direction"` follows the way your fingers were moving when you let go, from where the strip is when you let go; `"nearest"` settles on the column nearest where the strip would coast to; see [Scroll gestures](#scroll-gestures). |
 | `scroll_gesture_speed` | `1.0` | `0.25` to `4` | Multiplies how far a swipe moves the strip and the workspaces. |
 | `haptics` | `true` | boolean | Taps a Force Touch trackpad as a swipe or a dragged window reaches another column or workspace, or a resized window its width limit. |
 | `overview_gesture` | `false` | boolean | Opens the Overview with a swipe up and closes it with one down. Needs Mission Control's swipe elsewhere; see [Overview gesture](#overview-gesture). |
 | `overview_gesture_fingers` | `4` | `3`, `4` | Fingers that swipe the Overview open and closed. |
 | `green_button_maximizes` | `false` | boolean | Gives the green title bar button of managed windows to Defi. See [Green button](#green-button). |
-| `drag_edge_scroll` | `true` | boolean | A file, text or other item dragged to a side edge of your screens glides the strip one column on after 0.3 seconds, then another every 0.45 seconds while it stays. Focus stays with the app you drag from. Edges shared with another display are left alone. |
+| `drag_edge_scroll` | `true` | boolean | A file, text or other item dragged to a side edge of your screens glides the strip one column on after 0.3 seconds, then another every 0.45 seconds while it stays. Focus stays with the app you drag from, and the strip stops at its ends and before a full screen app. Edges shared with another display are left alone. |
 | `drag_to_float` | `true` | boolean | A window dragged by its title bar and let go in the middle of a display floats where you let go. Let go within 15% of the left or right edge, or near the top, and it tiles at the drop the overlay showed. A floating window dragged to those edges tiles the same way. |
 | `gesture_layout` | `"classic"` | `"classic"`, `"desk"` | `"desk"` puts every swipe on `desk_gesture_fingers` fingers: sideways for the strip, up for the Overview, down for the column's next window. See [Desk gesture layout](#desk-gesture-layout). |
 | `desk_gesture_fingers` | `3` | `3`, `4` | Fingers for the desk layout's swipes. `3` leaves four-finger swipes to macOS, so it can switch Spaces and full screen apps. |
@@ -994,10 +994,10 @@ starts with the modifier held works on the display under the pointer:
 <summary>Gesture details</summary>
 
 - With `scroll_gesture_snap = false`, the strip stays where the swipe stops,
-  momentum included, within the strip's ends. The column fully in view nearest
-  the middle takes focus; if none is fully in view, the strip slides just enough
-  to show the nearest one. The strip keeps that position, whatever
-  `center_focused_column` says, until focus leaves the column.
+  momentum included, within the strip's ends. The column nearest the middle
+  takes focus, fully in view or not: nothing is pulled onto the screen. The
+  strip keeps that position, whatever `center_focused_column` says, until focus
+  leaves the column.
 - The first 16 points of a swipe pick its axis for the whole gesture.
 - The same finger travel crosses the same share of any display. On a 1,512-point
   laptop display the strip follows two fingers about one to one at the default
@@ -1628,7 +1628,7 @@ mouse_follows_focus = false
 scroll_gestures = false
 scroll_gesture_fingers = 2
 scroll_gesture_speed = 1.0
-scroll_gesture_snap = true
+scroll_gesture_snap = false
 swipe_release = "direction"
 haptics = true
 overview_gesture = false
