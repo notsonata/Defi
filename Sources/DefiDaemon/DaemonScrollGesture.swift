@@ -89,7 +89,8 @@ struct ScrollPan {
     if snaps, directionFirst,
       let landing = ScrollGestureSnapRests(
         workspace: workspace, viewport: viewport, windows: windows, settings: settings, rest: rest)?
-        .directionFirstRelease(progress: -travel * scale, speed: -velocity * scale, stripWidth: stripWidth)
+        .directionFirstRelease(progress: -travel * scale, speed: -velocity * scale, stripWidth: stripWidth,
+          current: rest - shift(travel: travel) / stripWidth)
     {
       return landing
     }
@@ -366,7 +367,8 @@ extension Daemon {
           if pan.fullscreenStep { return pan.step(travel: travel) }
           if vertical { return directionFirst ? pan.directionDetentStep(travel: travel) : pan.step(travel: travel) }
           if directionFirst, let snapped {
-            return snapped.directionFirstDetent(progress: -travel * pan.scale, stripWidth: pan.stripWidth)
+            return snapped.directionFirstDetent(progress: -travel * pan.scale, stripWidth: pan.stripWidth,
+              current: pan.rest - pan.shift(travel: travel) / pan.stripWidth)
           }
           let current = pan.rest - pan.shift(travel: travel) / pan.stripWidth
           let projected = pan.rest - (pan.start + travel * pan.scale) / pan.stripWidth

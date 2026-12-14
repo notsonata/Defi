@@ -68,4 +68,27 @@ struct SwipeReleaseTests {
     #expect(back.column == 1)
     #expect(rests.directionFirstRelease(progress: 450, speed: 40, stripWidth: 1_000) == nil)
   }
+
+  @Test
+  func `A long fast swipe passes several columns`() throws {
+    let rests = try rests(focused: 0)
+    let origin = try #require(rests.origin)
+    let far = try #require(rests.passing(current: origin.offset + 10, direction: 1, threshold: 0.1))
+    #expect(far.column == 3)
+    let landing = try #require(rests.directionFirstRelease(
+      progress: 1_000, speed: 900, stripWidth: 1_000, current: origin.offset + 1.0))
+    #expect(landing.column > 1)
+    #expect(rests.directionFirstDetent(progress: 1_000, stripWidth: 1_000, current: origin.offset + 1.0) == landing.column)
+  }
+
+  @Test
+  func `A swipe short of the next resting place still takes one step`() throws {
+    let rests = try rests(focused: 0)
+    let origin = try #require(rests.origin)
+    let step = try #require(rests.adjacent(1))
+    #expect(rests.passing(current: origin.offset + step.distance * 0.5, direction: 1, threshold: 0.1) == nil)
+    let landing = try #require(rests.directionFirstRelease(
+      progress: step.distance * 120, speed: 600, stripWidth: 1_000, current: origin.offset + step.distance * 0.12))
+    #expect(landing.column == step.column)
+  }
 }

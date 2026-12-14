@@ -57,10 +57,18 @@ public func directionFirstSwipeDetent(
 
 extension ScrollGestureSnapRests {
   /// Where a sideways direction-first release settles, or nil when the nearest resting
-  /// place decides. `progress` and `speed` are scaled points toward later columns.
+  /// place decides. `progress` and `speed` are scaled points toward later columns; `current`
+  /// is where the strip is drawn, in strip widths. A swipe that carried the strip past the
+  /// next column goes on to the resting place ahead of the fingers, so it can pass several.
   public func directionFirstRelease(
-    progress: Double, speed: Double, stripWidth: Double, thresholds: SwipeReleaseThresholds = .strip
+    progress: Double, speed: Double, stripWidth: Double, current: Double? = nil,
+    thresholds: SwipeReleaseThresholds = .strip
   ) -> (column: Int, offset: Double, focus: ScrollFocus?)? {
+    if let current, abs(speed) >= thresholds.speed,
+      let passed = passing(current: current, direction: speed > 0 ? 1 : -1, threshold: thresholds.travel)
+    {
+      return passed
+    }
     let toward = adjacent(progress >= 0 ? 1 : -1)
     switch directionFirstSwipeRelease(
       progress: progress, speed: speed,
@@ -76,8 +84,13 @@ extension ScrollGestureSnapRests {
 
   /// The column a moving release at `progress` would land on, for the haptic detent.
   public func directionFirstDetent(
-    progress: Double, stripWidth: Double, thresholds: SwipeReleaseThresholds = .strip
+    progress: Double, stripWidth: Double, current: Double? = nil, thresholds: SwipeReleaseThresholds = .strip
   ) -> Int? {
+    if let current, progress != 0,
+      let passed = passing(current: current, direction: progress > 0 ? 1 : -1, threshold: thresholds.travel)
+    {
+      return passed.column
+    }
     let toward = adjacent(progress >= 0 ? 1 : -1)
     let step = directionFirstSwipeDetent(
       progress: progress, stepSize: toward.map { $0.distance * stripWidth } ?? 0,

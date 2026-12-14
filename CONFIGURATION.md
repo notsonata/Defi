@@ -960,8 +960,10 @@ starts with the modifier held works on the display under the pointer:
   Moving the swipe's way at 300 points a second or more, once the swipe has
   covered a tenth of a column or workspace, goes to the next one; moving back
   returns to where the swipe started, however far it went. Fingers that were
-  nearly still fall back to the nearest column or workspace. A swipe still goes
-  one step at most, and stays put at the first or last one. The haptic tap
+  nearly still fall back to the nearest column or workspace. A swipe that has
+  already carried the strip past the next column goes on to the column ahead of
+  your fingers, so one long swipe can pass several. Workspaces still go one step
+  at most, and a swipe stays put at the first or last one. The haptic tap
   marks the tenth of a step where a moving release would commit. A
   single-step swipe in a native full screen Space uses the same rule with its
   own firmer thresholds, 15% and 450 points a second, whichever value you set.

@@ -360,6 +360,36 @@ public struct ScrollGestureSnapRests: Sendable {
     return (next.column, next.offset, next.focus, distance)
   }
 
+  /// For a swipe that has carried the strip past the next resting place: between the resting
+  /// places either side of `current`, the one ahead in `direction` once the strip is
+  /// `threshold` of the way there, else the one it last passed. Columns resting together
+  /// give focus to the furthest in `direction`. Nil while the strip is short of the next
+  /// resting place, where a single step decides.
+  public func passing(current: Double, direction: Int, threshold: Double)
+    -> (column: Int, offset: Double, focus: ScrollFocus?)?
+  {
+    guard let start = origin?.offset, let toward = adjacent(direction) else { return nil }
+    let sign = Double(direction > 0 ? 1 : -1)
+    guard (current - start) * sign > toward.distance + 1e-6 else { return nil }
+    let offsets = byOffset.map(\.offset)
+    let behind = direction > 0
+      ? offsets.last { $0 <= current + 1e-6 }
+      : offsets.first { $0 >= current - 1e-6 }
+    let ahead = direction > 0
+      ? offsets.first { $0 > current + 1e-6 }
+      : offsets.last { $0 < current - 1e-6 }
+    let target: Double
+    switch (behind, ahead) {
+    case (let behind?, let ahead?):
+      target = abs(current - behind) >= threshold * abs(ahead - behind) ? ahead : behind
+    case (let behind?, nil): target = behind
+    case (nil, let ahead?): target = ahead
+    case (nil, nil): return nil
+    }
+    let tied = rests.filter { abs($0.offset - target) < 1e-6 }
+    return direction > 0 ? tied.last : tied.first
+  }
+
   /// The column a release at `current` without momentum lands on, as `snap` chooses it:
   /// without allocating, so a gesture can ask at every frame.
   public func landing(current: Double) -> Int {
