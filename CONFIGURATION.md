@@ -898,7 +898,7 @@ scroll_gestures = false
 scroll_gesture_fingers = 2
 scroll_gesture_speed = 1.0
 scroll_gesture_snap = true
-swipe_release = "nearest"
+swipe_release = "direction"
 haptics = true
 overview_gesture = false
 overview_gesture_fingers = 4
@@ -919,7 +919,7 @@ desk_gesture_fingers = 3
 | `scroll_gesture_modifier` | `mod` | modifiers like `mod`, or `"none"` | Modifier held to start a swipe. `"none"` needs three or four fingers and turns the mouse wheel off. |
 | `scroll_gesture_fingers` | `2` | `2`, `3`, `4` | Fingers that swipe the strip. Two-finger swipes are scrolls, so they need the modifier. |
 | `scroll_gesture_snap` | `true` | boolean | Settles a sideways swipe on a column. `false` leaves the strip where the swipe stops. |
-| `swipe_release` | `"nearest"` | `"nearest"`, `"direction"` | How a swipe picks where to settle. `"direction"` follows the way your fingers were moving when you let go; see [Scroll gestures](#scroll-gestures). |
+| `swipe_release` | `"direction"` | `"nearest"`, `"direction"` | How a swipe picks where to settle. `"direction"` follows the way your fingers were moving when you let go, from where the strip is when you let go; `"nearest"` settles on the column nearest where the strip would coast to; see [Scroll gestures](#scroll-gestures). |
 | `scroll_gesture_speed` | `1.0` | `0.25` to `4` | Multiplies how far a swipe moves the strip and the workspaces. |
 | `haptics` | `true` | boolean | Taps a Force Touch trackpad as a swipe or a dragged window reaches another column or workspace, or a resized window its width limit. |
 | `overview_gesture` | `false` | boolean | Opens the Overview with a swipe up and closes it with one down. Needs Mission Control's swipe elsewhere; see [Overview gesture](#overview-gesture). |
@@ -957,18 +957,18 @@ With `scroll_gestures`, a swipe with `scroll_gesture_fingers` fingers that
 starts with the modifier held works on the display under the pointer:
 
 - **Sideways**, the strip follows your fingers, with a rubber band past the first
-  or last column. On release, the strip settles on the nearest column, placed as
+  or last column. With `swipe_release = "nearest"`, the strip settles on release on the nearest column, placed as
   `center_focused_column` would place it. When several columns are fully in view
   there, the one furthest in the swipe's direction takes focus, even if the strip
   springs back. A flick reaches the next column at most.
 - With **`swipe_release = "direction"`**, the way your fingers were moving when
   you let go decides instead, for snapping sideways swipes and for workspaces.
-  Moving the swipe's way at 300 points a second or more, once the swipe has
-  covered a tenth of a column or workspace, goes to the next one; moving back
-  returns to where the swipe started, however far it went. Fingers that were
-  nearly still fall back to the nearest column or workspace. A swipe that has
-  already carried the strip past the next column goes on to the column ahead of
-  your fingers, so one long swipe can pass several. Workspaces still go one step
+  Moving at 300 points a second or more settles on the column ahead of where the
+  strip is, the way your fingers were going, once the strip is a tenth of the way
+  there from the column it last passed. Moving back after a long swipe settles on
+  the column just behind, not where the swipe started. Fingers that were nearly
+  still fall back to the nearest column or workspace. One long swipe can pass
+  several columns. Workspaces still go one step
   at most, and a swipe stays put at the first or last one. The haptic tap
   marks the tenth of a step where a moving release would commit. A
   single-step swipe in a native full screen Space uses the same rule with its
@@ -1619,7 +1619,7 @@ scroll_gestures = false
 scroll_gesture_fingers = 2
 scroll_gesture_speed = 1.0
 scroll_gesture_snap = true
-swipe_release = "nearest"
+swipe_release = "direction"
 haptics = true
 overview_gesture = false
 overview_gesture_fingers = 4

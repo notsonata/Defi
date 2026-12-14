@@ -371,6 +371,16 @@ public struct ScrollGestureSnapRests: Sendable {
     guard let start = origin?.offset, let toward = adjacent(direction) else { return nil }
     let sign = Double(direction > 0 ? 1 : -1)
     guard (current - start) * sign > toward.distance + 1e-6 else { return nil }
+    return following(current: current, direction: direction, threshold: threshold)
+  }
+
+  /// Where a release moving in `direction` settles from where the strip is drawn: the resting
+  /// place ahead of `current` that way once the strip is `threshold` of the way there from the
+  /// one it last passed, else that one. Moving back after a long swipe settles on the column
+  /// just behind, never back where the swipe started.
+  public func following(current: Double, direction: Int, threshold: Double)
+    -> (column: Int, offset: Double, focus: ScrollFocus?)?
+  {
     let offsets = byOffset.map(\.offset)
     let behind = direction > 0
       ? offsets.last { $0 <= current + 1e-6 }

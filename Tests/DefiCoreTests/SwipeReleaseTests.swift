@@ -82,6 +82,16 @@ struct SwipeReleaseTests {
   }
 
   @Test
+  func `A long swipe moving back at the end settles just behind, not where it started`() throws {
+    let rests = try rests(focused: 0)
+    let origin = try #require(rests.origin)
+    let far = try #require(rests.passing(current: origin.offset + 10, direction: 1, threshold: 0.1))
+    let back = try #require(rests.directionFirstRelease(
+      progress: 1_000, speed: -700, stripWidth: 1_000, current: far.offset - 0.2))
+    #expect(back.column > 0 && back.column < far.column)
+  }
+
+  @Test
   func `A swipe short of the next resting place still takes one step`() throws {
     let rests = try rests(focused: 0)
     let origin = try #require(rests.origin)

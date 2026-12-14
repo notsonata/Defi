@@ -64,10 +64,8 @@ extension ScrollGestureSnapRests {
     progress: Double, speed: Double, stripWidth: Double, current: Double? = nil,
     thresholds: SwipeReleaseThresholds = .strip
   ) -> (column: Int, offset: Double, focus: ScrollFocus?)? {
-    if let current, abs(speed) >= thresholds.speed,
-      let passed = passing(current: current, direction: speed > 0 ? 1 : -1, threshold: thresholds.travel)
-    {
-      return passed
+    if let current, abs(speed) >= thresholds.speed {
+      return following(current: current, direction: speed > 0 ? 1 : -1, threshold: thresholds.travel)
     }
     let toward = adjacent(progress >= 0 ? 1 : -1)
     switch directionFirstSwipeRelease(
@@ -87,9 +85,9 @@ extension ScrollGestureSnapRests {
     progress: Double, stripWidth: Double, current: Double? = nil, thresholds: SwipeReleaseThresholds = .strip
   ) -> Int? {
     if let current, progress != 0,
-      let passed = passing(current: current, direction: progress > 0 ? 1 : -1, threshold: thresholds.travel)
+      let followed = following(current: current, direction: progress > 0 ? 1 : -1, threshold: thresholds.travel)
     {
-      return passed.column
+      return followed.column
     }
     let toward = adjacent(progress >= 0 ? 1 : -1)
     let step = directionFirstSwipeDetent(

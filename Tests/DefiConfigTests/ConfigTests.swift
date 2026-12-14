@@ -344,7 +344,7 @@ struct ConfigTests {
 
   @Test(arguments: SwipeRelease.allCases)
   func decodesSwipeRelease(release: SwipeRelease) throws {
-    #expect(Config().input.swipeRelease == .nearest)
+    #expect(Config().input.swipeRelease == .direction)
     #expect(try Config.decode(Data("[input]\nswipe_release = \"\(release.rawValue)\"".utf8)).input
       .swipeRelease == release)
   }
