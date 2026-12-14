@@ -620,18 +620,13 @@ extension Daemon {
       preemptMouseGesture()
       synchronizeScrollOffsets(state: &state, viewports: viewportsByMonitor)
       snapScrollOffsetsToTargets()
-      let affectedMonitorIDs: Set<MonitorID> = [sourceMonitorID, result.monitorID]
-      applyCurrentLayout(
-        monitorIDs: affectedMonitorIDs,
-        asynchronousPositions: true,
-        updateVisibility: true,
-        positionTimeoutSeconds: 0.05,
-        stagesVisibleBeforeParking: true,
-        postCommitFocus: PostCommitFocus(
-          windowID: result.focusedWindowID, inputTimestamp: inputTimestamp),
-        forcingFloatingFrameWritesFor: Set(result.floatingFrameUpdates.keys),
-        source: "overview-drop"
-      )
+      // As for the Overview's other edits, the real windows move once, when it closes: moving
+      // and focusing them under the open Overview changed native focus and frames mid-session,
+      // which left later drags working on a stale layout.
+      overviewEditedMonitorIDs.formUnion([sourceMonitorID, result.monitorID])
+      overviewFloatingFrameWriteIDs.formUnion(result.floatingFrameUpdates.keys)
+      platform.recordPerformanceTrace(
+        "overview-drop window=\(windowID.rawValue) focus=\(result.focusedWindowID.map { String($0.rawValue) } ?? "none")")
       persistTopology()
       updateMenuBar()
       updateOverviewIfOpen()
