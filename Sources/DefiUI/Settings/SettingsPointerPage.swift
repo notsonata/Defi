@@ -46,7 +46,7 @@ struct PointerSettingsView: View {
           model, table: "input", key: "green_button_maximizes", value: input.greenButtonMaximizes
         )) {
           SettingsInfoLabel(SettingsOption.greenButtonMaximizes.title,
-            "The green button tiles a floating window and toggles a tiled window's full width. Option-click floats a tiled window again. Command-click enters macOS full screen.")
+            "The green button tiles a floating window and floats a tiled one. Command-click enters macOS full screen.")
         }
           .settingsSearchTarget(.greenButtonMaximizes)
       }

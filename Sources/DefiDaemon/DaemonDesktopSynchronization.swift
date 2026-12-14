@@ -338,6 +338,7 @@ extension Daemon {
     var forcedOpeningFocusWindowID: WindowID?
     // New floating windows placed on another display than the one they opened on, by that display.
     var ruleRelocatedFloatingMonitorIDs: [WindowID: MonitorID] = [:]
+    var openedFloatingWindowIDs: [WindowID] = []
     unfocusedOpenings = unfocusedOpenings.filter {
       state.windows[$0.key] != nil && snapshotCompletedAt - $0.value <= unfocusedOpeningGrace
     }
@@ -357,6 +358,12 @@ extension Daemon {
         state.monitorID(containing: windowID) != observedMonitorID
       {
         ruleRelocatedFloatingMonitorIDs[windowID] = observedMonitorID
+      }
+      if config.layout.floatNewWindows, hasSynchronizedDesktop,
+        windowID.rawValue > latestWindowIDBeforeSnapshot, window.floating,
+        window.transientOwnerID == nil, window.floatingOrigin != .automatic
+      {
+        openedFloatingWindowIDs.append(windowID)
       }
       // Alone in the active workspace a background app's new window is selected, while the keyboard
       // still sits in a window parked elsewhere: it takes the keyboard, as Niri focuses it.
@@ -438,6 +445,8 @@ extension Daemon {
       from: snapshot.windows, externallyChangedFrames: snapshot.externallyChangedFrames,
       displayGeometryChanged: displayGeometryChanged, mouseResizeGestureActive: mouseResizeGestureActive
     )
+    let menuBarClearedWindowIDs = keepFloatingWindowsClearOfMenuBar(
+      openedFloatingWindowIDs.filter { !ruleRelocatedFloatingMonitorIDs.keys.contains($0) })
     if !relocatedFloatingWindowIDs.isEmpty {
       rebaseFloatingWindowFrames(
         previousViewports: previousViewports, nextViewports: viewportsByMonitor,
@@ -1008,7 +1017,7 @@ extension Daemon {
       ),
       forceFloatingFrameWrites: displayGeometryChanged,
       forcingFloatingFrameWritesFor: relocatedFloatingWindowIDs.union(
-        ruleRelocatedFloatingMonitorIDs.keys),
+        ruleRelocatedFloatingMonitorIDs.keys).union(menuBarClearedWindowIDs),
       workspaceTransition: nativeWorkspaceTransition,
       source: nativeWorkspaceTransition != nil ? "workspace-transition" : animatesNativeFocus
         ? "native-focus-animation"

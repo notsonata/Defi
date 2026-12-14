@@ -6,11 +6,10 @@ import Foundation
 public enum GreenButtonAction: Equatable, Sendable {
   case tile(WindowID)
   case float(WindowID)
-  case toggleFullWidth(WindowID)
 
   public var windowID: WindowID {
     switch self {
-    case .tile(let id), .float(let id), .toggleFullWidth(let id): id
+    case .tile(let id), .float(let id): id
     }
   }
 
@@ -21,15 +20,11 @@ public enum GreenButtonAction: Equatable, Sendable {
   }
 }
 
-/// Command and Option on a floating window leave the click to macOS.
+/// A plain click floats a tiled window and tiles a floating one; with Command or Option
+/// held, macOS keeps the click.
 func greenButtonAction(windowID: WindowID, tiled: Bool, option: Bool, command: Bool) -> GreenButtonAction? {
-  guard !command else { return nil }
-  switch (tiled, option) {
-  case (false, false): return .tile(windowID)
-  case (true, false): return .toggleFullWidth(windowID)
-  case (true, true): return .float(windowID)
-  case (false, true): return nil
-  }
+  guard !command, !option else { return nil }
+  return tiled ? .float(windowID) : .tile(windowID)
 }
 
 /// Title bar buttons sit in this corner of a window, toolbar windows included.

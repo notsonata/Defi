@@ -101,6 +101,24 @@ func updateFloatingWindowFrames(
     }
   }
 
+  /// Windows that open floating in place of a tile keep the outer top gap: one flush with the
+  /// menu bar turns the transparent menu bar opaque.
+  func keepFloatingWindowsClearOfMenuBar(_ windowIDs: [WindowID]) -> Set<WindowID> {
+    var moved = Set<WindowID>()
+    for windowID in windowIDs {
+      guard let frame = floatingWindowFrames[windowID],
+        let monitorID = state.monitorID(containing: windowID),
+        let viewport = viewportsByMonitor[monitorID],
+        let cleared = menuBarClearedFrame(
+          frame, viewport: viewport, settings: state.layout(on: monitorID))
+      else { continue }
+      floatingWindowFrames[windowID] = cleared
+      displayMovedFloatingWindowIDs.insert(windowID)
+      moved.insert(windowID)
+    }
+    return moved
+  }
+
   func floatingAssignments(in workspace: Workspace) -> [FrameAssignment] {
     floatingAssignments(for: workspace.floatingWindows)
   }
@@ -193,6 +211,16 @@ func rebasedFloatingWindowFrames(
       rebasedFloatingFrame(frame, from: previousViewport, to: nextViewport)
     )
   })
+}
+
+/// The frame moved below the outer top gap, and shortened to keep the bottom gap; nil when
+/// it already clears the gap or sits lower on the display.
+func menuBarClearedFrame(_ frame: Rect, viewport: Rect, settings: LayoutSettings) -> Rect? {
+  let top = viewport.y + max(settings.outerTopGap, 0)
+  guard frame.y < top - 0.5, frame.y + frame.height > viewport.y else { return nil }
+  let bottom = viewport.y + viewport.height - max(settings.outerBottomGap, 0)
+  return Rect(x: frame.x, y: top, width: frame.width,
+    height: max(min(frame.height, bottom - top), 1))
 }
 
 private func constrainedFloatingFrame(_ frame: Rect, to viewport: Rect) -> Rect {

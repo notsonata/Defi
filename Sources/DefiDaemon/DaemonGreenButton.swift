@@ -45,11 +45,6 @@ extension Daemon {
       window.floating != action.expectsTiled
     else { return }
     _ = handle("focus-window-id \(windowID.rawValue)")
-    switch action {
-    case .tile, .float:
-      _ = handle("toggle-floating")
-    case .toggleFullWidth:
-      _ = handle("maximize-column")
-    }
+    _ = handle("toggle-floating")
   }
 }

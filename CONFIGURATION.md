@@ -146,7 +146,9 @@ each change and read at startup. A missing or unreadable file starts empty.
 ### Floating new windows
 
 With `float_new_windows = true`, a window that opens while Defi runs floats
-where its app put it instead of joining the strip. Windows already on the strip
+where its app put it instead of joining the strip. One that opens flush with the
+menu bar moves down to the outer top gap, so the menu bar keeps showing the
+wallpaper. Windows already on the strip
 stay tiled, and so do windows Defi finds when it starts or that come back from
 minimize or hide. A rule with `window = "force-tiled"` still tiles its windows.
 `toggle-floating` tiles a floating window after the focused column, and so does
@@ -933,9 +935,9 @@ window does this:
 
 | Click | Floating window | Tiled window |
 | --- | --- | --- |
-| Green | Tiles it, as `toggle-floating` does. | Toggles full width, as `maximize-column` does. |
-| Option-green | Left to macOS. | Floats it again, as `toggle-floating` does. |
+| Green | Tiles it, as `toggle-floating` does. | Floats it, as `toggle-floating` does. |
 | Command-green | macOS native full screen. | macOS native full screen. |
+| Option-green | Left to macOS. | Left to macOS. |
 
 Dialogs, sheets, automatically floated windows, and windows in native full
 screen keep the macOS button. Fn-F stays the macOS full screen toggle. Defi

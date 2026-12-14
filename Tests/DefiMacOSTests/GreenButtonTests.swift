@@ -11,9 +11,10 @@ struct GreenButtonTests {
   @Test
   func `Each modifier does what the table says`() {
     #expect(greenButtonAction(windowID: id, tiled: false, option: false, command: false) == .tile(id))
-    #expect(greenButtonAction(windowID: id, tiled: true, option: false, command: false) == .toggleFullWidth(id))
+    #expect(greenButtonAction(windowID: id, tiled: true, option: false, command: false) == .float(id))
     #expect(greenButtonAction(windowID: id, tiled: false, option: true, command: false) == nil)
-    #expect(greenButtonAction(windowID: id, tiled: true, option: true, command: false) == .float(id))
+    #expect(greenButtonAction(windowID: id, tiled: true, option: true, command: false) == nil)
+    #expect(greenButtonAction(windowID: id, tiled: true, option: false, command: true) == nil)
     #expect(greenButtonAction(windowID: id, tiled: false, option: false, command: true) == nil)
     #expect(greenButtonAction(windowID: id, tiled: true, option: true, command: true) == nil)
   }
@@ -22,7 +23,6 @@ struct GreenButtonTests {
   func `Actions name the tiling they expect`() {
     #expect(!GreenButtonAction.tile(id).expectsTiled)
     #expect(GreenButtonAction.float(id).expectsTiled)
-    #expect(GreenButtonAction.toggleFullWidth(id).expectsTiled)
     #expect(GreenButtonAction.float(id).windowID == id)
   }
 
